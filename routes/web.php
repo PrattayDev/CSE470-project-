@@ -5,10 +5,11 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileSkillController;
 use App\Http\Controllers\TeamFormationController;
+use App\Http\Controllers\ProposalBiddingController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 1: Prattay F1 & F2)
+| UniNexus CSE 470 MVC Web Routes (Sprint 2: Prattay F1, F2 & F3)
 |--------------------------------------------------------------------------
 */
 
@@ -36,4 +37,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/invite', [TeamFormationController::class, 'sendInvite'])->middleware('role:student')->name('teams.invite');
     Route::post('/teams/invitations/{invitation}/respond', [TeamFormationController::class, 'respondInvite'])->middleware('role:student')->name('teams.respond');
     Route::post('/teams/{team}/members/{member}/remove', [TeamFormationController::class, 'removeMember'])->middleware('role:student,coordinator')->name('teams.members.remove');
+
+    // Feature 3: Supervisor Quota & Topic Proposal Bidding System (Prattay - Sprint 2)
+    Route::get('/proposals', [ProposalBiddingController::class, 'index'])->name('proposals.index');
+    Route::post('/proposals/check-similarity', [ProposalBiddingController::class, 'checkSimilarity'])->name('proposals.check_similarity');
+    Route::post('/proposals', [ProposalBiddingController::class, 'store'])->middleware('role:student')->name('proposals.store');
+    Route::post('/proposals/{proposal}/review', [ProposalBiddingController::class, 'review'])->middleware('role:supervisor,coordinator')->name('proposals.review');
 });

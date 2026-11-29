@@ -1,11 +1,16 @@
-# UniNexus — Feature 1 & Feature 2 (Prattay Dev Burman — ID: `23101048`)
+# UniNexus — Sprint 2: Feature 3 (Prattay Dev Burman — ID: `23101048`)
 
-UniNexus is a Laravel 10 MVC application scoped in this branch (`prattay-sprint1`) to **Feature 1** and **Feature 2** for Sprint 1:
+UniNexus is a Laravel 10 MVC application. This branch (`prattay-sprint2`) builds on Prattay's Sprint 1 features (**F1 & F2**) and implements **Feature 3** for Sprint 2:
 
-- **Feature 1: Multi-Role Academic Profile & Skill Matrix Management** (`ProfileSkillController`, `User` Model, `resources/views/profile/index.blade.php`)
-  - Manage student/faculty academic profiles, technical skill tags, CGPA (students), supervision group quotas (faculty), profile completeness score, and Supervisor Match Score ranking.
-- **Feature 2: Smart Team Formation & Teammate Finder** (`TeamFormationController`, `Team`, `TeamMember`, `TeamInvitation` Models, `resources/views/teams/index.blade.php`)
-  - Initialize 4-member CSE 470 groups, search teammates by skill/section, send/accept/decline invitations, and enforce atomic 4-member auto-lock.
+## 🚀 Sprint 2 Implemented Feature
+- **Feature 3: Supervisor Quota & Topic Proposal Bidding System** (`ProposalBiddingController`, `Proposal` Model, `resources/views/proposals/index.blade.php`)
+  - Enforces supervisor group quota limits (reserving capacity for both approved teams and pending/revision-required bids with row-level `lockForUpdate` transactions).
+  - Validates CSE 470 MVC stack compliance (Laravel/PHP + Blade/MVC + MySQL) and requires exactly 20 substantive features per proposal.
+  - Prevents duplicate active bids per team and allows Supervisors/Coordinators to approve, request revision, or reject proposals with feedback.
+
+## ✅ Previous Sprint 1 Features Retained
+- **Feature 1:** Multi-Role Academic Profile & Skill Matrix Management (`ProfileSkillController`)
+- **Feature 2:** Smart Team Formation & Teammate Finder (`TeamFormationController`)
 
 ## Shared Infrastructure Retained
 Authentication (`AuthController`), Dashboard (`DashboardController`), MySQL Schema (`database/uninexus_mysql_dump.sql`), and Migrations (`database/migrations/2026_10_15_000001_create_uninexus_all_tables.php`).
