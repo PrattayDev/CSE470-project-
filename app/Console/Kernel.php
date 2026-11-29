@@ -12,7 +12,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // Scheduled commands registered in subsequent sprints
+        $schedule->command('uninexus:send-deadline-reminders')->daily();
     }
 
     /**
