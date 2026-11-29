@@ -4,10 +4,12 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentVersionController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ArchiveController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 1: Rownak F9)
+| UniNexus CSE 470 MVC Web Routes (Sprint 2: Rownak F9, F15 & F16)
 |--------------------------------------------------------------------------
 */
 
@@ -30,4 +32,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/documents', [DocumentVersionController::class, 'store'])->middleware('role:student')->name('documents.store');
     Route::get('/documents/{document}/download', [DocumentVersionController::class, 'download'])->name('documents.download');
     Route::post('/documents/{document}/review', [DocumentVersionController::class, 'review'])->middleware('role:supervisor,coordinator')->name('documents.review');
+
+    // Feature 15: Automated Notification & Deadline Reminder System (Rownak - Sprint 2)
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/broadcast', [NotificationController::class, 'broadcastReminder'])->middleware('role:supervisor,coordinator')->name('notifications.broadcast');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+
+    // Feature 16: Project Showcase & Digital Archive Repository (Rownak - Sprint 2)
+    Route::get('/archive', [ArchiveController::class, 'index'])->name('archive.index');
+    Route::post('/archive', [ArchiveController::class, 'store'])->middleware('role:supervisor,coordinator')->name('archive.store');
+    Route::post('/archive/from-team/{team}', [ArchiveController::class, 'archiveTeam'])->middleware('role:supervisor,coordinator')->name('archive.from_team');
 });

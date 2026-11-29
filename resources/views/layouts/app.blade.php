@@ -61,10 +61,24 @@
             @endif
 
             @if(\Illuminate\Support\Facades\Route::has('documents.index'))
-            <div class="pt-3 pb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Rownak (M2) • Sprint 1</div>
+            <div class="pt-3 pb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Rownak (M2) • Sprint 1 & 2</div>
             <a href="{{ route('documents.index') }}" class="{{ $navClass('documents.*') }}">
                 <i class="fa-solid fa-code-branch w-5 text-sky-400"></i>
                 <span>F9: SRS & Doc Versioning</span>
+            </a>
+            @endif
+
+            @if(\Illuminate\Support\Facades\Route::has('notifications.index'))
+            <a href="{{ route('notifications.index') }}" class="{{ $navClass('notifications.*') }}">
+                <i class="fa-solid fa-bell w-5 text-sky-400"></i>
+                <span>F15: Deadline Broadcasts</span>
+            </a>
+            @endif
+
+            @if(\Illuminate\Support\Facades\Route::has('archive.index'))
+            <a href="{{ route('archive.index') }}" class="{{ $navClass('archive.*') }}">
+                <i class="fa-solid fa-box-archive w-5 text-sky-400"></i>
+                <span>F16: Digital Showcase Archive</span>
             </a>
             @endif
         </nav>
