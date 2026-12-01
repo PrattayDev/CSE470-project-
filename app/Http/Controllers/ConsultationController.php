@@ -18,17 +18,50 @@ use Illuminate\Support\Facades\DB;
  */
 class ConsultationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $slots = ConsultationSlot::with(['supervisor', 'bookedTeam', 'minutes.recorder', 'minutes.assignee'])
+        $user = Auth::user();
+        $statusFilter = trim((string) $request->query('status', ''));
+        $dateFilter = trim((string) $request->query('date', ''));
+        $teamFilter = trim((string) $request->query('team_id', ''));
+
+        $teamIds = TeamMember::where('student_id', $user->id)->pluck('team_id');
+
+        $slotQuery = ConsultationSlot::with(['supervisor', 'bookedTeam', 'minutes.recorder', 'minutes.assignee']);
+        if ($user->role === 'student') {
+            $slotQuery->where(function ($query) use ($teamIds) {
+                $query->where('status', 'available')
+                    ->orWhereIn('booked_by_team_id', $teamIds);
+            });
+        } elseif ($user->role === 'supervisor') {
+            $slotQuery->where('supervisor_id', $user->id);
+        } elseif ($user->role !== 'coordinator') {
+            $slotQuery->whereRaw('1 = 0');
+        }
+
+        $slots = $slotQuery
+            ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
+            ->when($dateFilter !== '', fn ($q) => $q->whereDate('slot_date', $dateFilter))
+            ->when($teamFilter !== '', fn ($q) => $q->where('booked_by_team_id', (int) $teamFilter))
             ->orderBy('slot_date')
             ->orderBy('start_time')
             ->get();
         $supervisors = User::whereIn('role', ['supervisor', 'coordinator'])->get();
-        $teams = Team::all();
-        $students = User::where('role', 'student')->orderBy('name')->get();
+        $teams = match ($user->role) {
+            'student' => Team::whereIn('id', $teamIds)->get(),
+            'supervisor' => Team::where('supervisor_id', $user->id)
+                ->orWhereIn('id', $slots->pluck('booked_by_team_id')->filter())
+                ->get(),
+            'coordinator' => Team::all(),
+            default => collect(),
+        };
+        $students = User::where('role', 'student')
+            ->whereIn('id', TeamMember::whereIn('team_id', $teams->pluck('id'))->pluck('student_id'))
+            ->orderBy('name')
+            ->get();
+        $minutesSlots = $slots->where('status', 'booked');
 
-        return view('consultations.index', compact('slots', 'supervisors', 'teams', 'students'));
+        return view('consultations.index', compact('slots', 'minutesSlots', 'supervisors', 'teams', 'students', 'statusFilter', 'dateFilter', 'teamFilter'));
     }
 
     public function storeSlot(Request $request)
@@ -40,15 +73,19 @@ class ConsultationController extends Controller
 
         $validated = $request->validate([
             'supervisor_id' => 'nullable|exists:users,id',
-            'slot_date' => 'required|date',
-            'start_time' => 'required',
-            'end_time' => 'required',
+            'slot_date' => 'required|date|after_or_equal:today',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i',
             'room_or_meet_link' => 'required|string|max:200',
         ]);
 
         $supervisorId = $user->role === 'coordinator' && !empty($validated['supervisor_id'])
             ? (int) $validated['supervisor_id']
             : (int) $user->id;
+
+        if (!User::whereKey($supervisorId)->whereIn('role', ['supervisor', 'coordinator'])->exists()) {
+            return back()->with('error', 'Feature 7 Rejected: Consultation slots must be published for a supervisor or coordinator.');
+        }
 
         if (strtotime($validated['end_time']) <= strtotime($validated['start_time'])) {
             return back()->with('error', 'Feature 7 Rejected: Consultation slot end time must be strictly after start time.');
@@ -100,10 +137,14 @@ class ConsultationController extends Controller
         }
 
         return DB::transaction(function () use ($slot, $validated) {
+            Team::whereKey($validated['booked_by_team_id'])->lockForUpdate()->firstOrFail();
             $lockedSlot = ConsultationSlot::where('id', $slot->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedSlot->status !== 'available' || $lockedSlot->booked_by_team_id !== null) {
-                return back()->with('error', 'Feature 7 Rejected: This consultation slot has already been booked by another team.');
+            if ($lockedSlot->status !== 'available'
+                || $lockedSlot->booked_by_team_id !== null
+                || $lockedSlot->slot_date < now()->toDateString()
+                || ($lockedSlot->slot_date === now()->toDateString() && $lockedSlot->start_time <= now()->format('H:i:s'))) {
+                return back()->with('error', 'Feature 7 Rejected: This consultation slot is no longer available for booking.');
             }
 
             $existingUpcomingWithSupervisor = ConsultationSlot::where('supervisor_id', $lockedSlot->supervisor_id)
@@ -176,7 +217,12 @@ class ConsultationController extends Controller
         ]);
 
         $slot = ConsultationSlot::findOrFail($validated['slot_id']);
-        $teamId = (int) ($slot->booked_by_team_id ?? $validated['team_id']);
+        $teamId = (int) $validated['team_id'];
+
+        if ($slot->status !== 'booked'
+            || (int) $slot->booked_by_team_id !== $teamId) {
+            return back()->with('error', 'Feature 8 Rejected: Minutes can only be recorded once for the team booked into that consultation slot.');
+        }
 
         if ($user->role === 'student') {
             $isMember = TeamMember::where('team_id', $teamId)
@@ -185,6 +231,18 @@ class ConsultationController extends Controller
             if (!$isMember) {
                 return back()->with('error', 'Feature 8 Rejected: You can only record minutes for your own team consultation.');
             }
+        } elseif ($user->role === 'supervisor' && (int) $slot->supervisor_id !== (int) $user->id) {
+            return back()->with('error', 'Feature 8 Rejected: You can only record minutes for your own consultation slots.');
+        } elseif (!in_array($user->role, ['supervisor', 'coordinator'], true)) {
+            abort(403);
+        }
+
+        if (!empty($validated['assigned_to'])
+            && (!TeamMember::where('team_id', $teamId)
+                ->where('student_id', $validated['assigned_to'])
+                ->exists()
+                || !User::whereKey($validated['assigned_to'])->where('role', 'student')->exists())) {
+            return back()->with('error', 'Feature 8 Rejected: Action items can only be assigned to a student in the booked team.');
         }
 
         // Split multiline or semicolon-separated action items so each follow-up item can be tracked individually
@@ -194,30 +252,32 @@ class ConsultationController extends Controller
             $items = [trim($validated['action_items'])];
         }
 
-        foreach ($items as $itemText) {
-            $minute = MeetingMinute::create([
-                'slot_id' => $slot->id,
-                'team_id' => $teamId,
-                'discussion_summary' => $validated['discussion_summary'],
-                'action_items' => $itemText,
-                'action_status' => $validated['action_status'],
-                'assigned_to' => $validated['assigned_to'] ?? null,
-                'due_date' => $validated['due_date'] ?? null,
-                'recorded_by' => $user->id,
-            ]);
-
-            if (!empty($validated['due_date']) && $validated['due_date'] < now()->toDateString() && $validated['action_status'] !== 'resolved') {
-                $targetUserId = (int) ($validated['assigned_to'] ?? $user->id);
-                SystemNotification::create([
-                    'user_id' => $targetUserId,
-                    'notification_type' => 'deadline_reminder',
-                    'title' => "Overdue Consultation Action Item (#{$minute->id})",
-                    'message' => "Follow-up action item \"{$itemText}\" passed its due date ({$validated['due_date']}).",
+        DB::transaction(function () use ($items, $slot, $teamId, $validated, $user) {
+            foreach ($items as $itemText) {
+                $minute = MeetingMinute::create([
+                    'slot_id' => $slot->id,
+                    'team_id' => $teamId,
+                    'discussion_summary' => $validated['discussion_summary'],
+                    'action_items' => $itemText,
+                    'action_status' => $validated['action_status'],
+                    'assigned_to' => $validated['assigned_to'] ?? null,
+                    'due_date' => $validated['due_date'] ?? null,
+                    'recorded_by' => $user->id,
                 ]);
-            }
-        }
 
-        $slot->update(['status' => 'completed']);
+                if (!empty($validated['due_date']) && $validated['due_date'] < now()->toDateString() && $validated['action_status'] !== 'resolved') {
+                    $targetUserId = (int) ($validated['assigned_to'] ?? $user->id);
+                    SystemNotification::create([
+                        'user_id' => $targetUserId,
+                        'type' => 'deadline',
+                        'title' => "Overdue Consultation Action Item (#{$minute->id})",
+                        'message' => "Follow-up action item \"{$itemText}\" passed its due date ({$validated['due_date']}).",
+                    ]);
+                }
+            }
+
+            $slot->update(['status' => 'completed']);
+        });
 
         return back()->with('success', 'Feature 8: Meeting minutes and ' . count($items) . ' individual follow-up action item(s) logged.');
     }
@@ -240,6 +300,10 @@ class ConsultationController extends Controller
             if (!$isMember) {
                 return back()->with('error', 'Feature 8 Rejected: You can only update action items for your own team.');
             }
+        } elseif ($user->role === 'supervisor' && (int) $minute->slot->supervisor_id !== (int) $user->id) {
+            return back()->with('error', 'Feature 8 Rejected: You can only update action items for your own consultation slots.');
+        } elseif (!in_array($user->role, ['supervisor', 'coordinator'], true)) {
+            abort(403);
         }
 
         $minute->update([

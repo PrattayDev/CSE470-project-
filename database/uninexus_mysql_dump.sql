@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS `meeting_minutes` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`slot_id`) REFERENCES `consultation_slots`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`assigned_to`) REFERENCES `users`(`id`) ON DELETE SET NULL,
     FOREIGN KEY (`recorded_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 

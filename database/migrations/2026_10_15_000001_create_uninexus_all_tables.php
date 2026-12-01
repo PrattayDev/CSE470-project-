@@ -125,6 +125,8 @@ return new class extends Migration
             $table->text('discussion_summary');
             $table->text('action_items');
             $table->enum('action_status', ['pending', 'in_progress', 'resolved'])->default('pending');
+            $table->foreignId('assigned_to')->nullable()->constrained('users')->nullOnDelete();
+            $table->date('due_date')->nullable();
             $table->foreignId('recorded_by')->constrained('users')->cascadeOnDelete();
             $table->timestamps();
         });
