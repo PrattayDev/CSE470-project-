@@ -10,7 +10,7 @@ use App\Http\Controllers\SprintController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 1: Auth + F1, F2, F9 & F5)
+| UniNexus CSE 470 MVC Web Routes (Sprint 1 & 2: Auth + F1, F2, F9, F5 & F6)
 |--------------------------------------------------------------------------
 */
 
@@ -45,7 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/documents/{document}/download', [DocumentVersionController::class, 'download'])->name('documents.download');
     Route::post('/documents/{document}/review', [DocumentVersionController::class, 'review'])->middleware('role:supervisor,coordinator')->name('documents.review');
 
-    // Feature 5: Milestone & Weekly Sprint Planning Module (Siddique - Sprint 1)
+    // Feature 5: Weekly Sprint Planning (Sprint 1) + Feature 6: Sprint Attainment & Review Workflow (Siddique - Sprint 2)
     Route::get('/sprints', [SprintController::class, 'index'])->name('sprints.index');
     Route::post('/sprints', [SprintController::class, 'storeSprint'])->middleware('role:student,supervisor,coordinator')->name('sprints.store');
     Route::post('/sprints/tasks', [SprintController::class, 'storeTask'])->middleware('role:student,supervisor,coordinator')->name('sprints.tasks.store');

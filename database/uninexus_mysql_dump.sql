@@ -6,6 +6,8 @@
 --   • Mandatory Auth (Login, Logout, Registration)
 --   • Feature 1 (Prattay): Multi-Role Academic Profile & Skill Matrix
 --   • Feature 2 (Prattay): Smart Team Formation & Teammate Finder
+--   • Feature 5 (Siddique): Milestone & Weekly Sprint Planning Module
+--   • Feature 6 (Siddique): Sprint Attainment & Progress Review Workflow
 --   • Feature 9 (Rownak): Document Version Control & SRS/Report Submission Portal
 -- ============================================================================
 
@@ -115,6 +117,43 @@ CREATE TABLE IF NOT EXISTS `document_submissions` (
     FOREIGN KEY (`submitted_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 
+-- ----------------------------------------------------------------------------
+-- 5. SPRINTS & TASKS (Feature 5: Sprint Planning & Feature 6: Sprint Attainment Review)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `sprints` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `team_id` BIGINT UNSIGNED NOT NULL,
+    `sprint_number` INT NOT NULL COMMENT 'Sprint 0, 1, 2, 3, 4',
+    `sprint_goal` VARCHAR(255) NOT NULL,
+    `start_date` DATE NOT NULL,
+    `end_date` DATE NOT NULL,
+    `attainment_summary` TEXT NULL,
+    `blockers_reported` TEXT NULL,
+    `github_pr_or_commit_url` VARCHAR(255) NULL,
+    `demo_video_url` VARCHAR(255) NULL,
+    `status` ENUM('planned', 'in_progress', 'submitted', 'reviewed') DEFAULT 'planned',
+    `supervisor_remarks` TEXT NULL,
+    `attainment_percentage` INT DEFAULT 0,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS `sprint_tasks` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `sprint_id` BIGINT UNSIGNED NOT NULL,
+    `assigned_to` BIGINT UNSIGNED NOT NULL,
+    `feature_number` INT NOT NULL,
+    `feature_title` VARCHAR(200) NOT NULL,
+    `task_description` TEXT NOT NULL,
+    `git_commit_hash` VARCHAR(80) NULL,
+    `status` ENUM('todo', 'in_progress', 'completed', 'carried_over') DEFAULT 'todo',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (`sprint_id`) REFERENCES `sprints`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`assigned_to`) REFERENCES `users`(`id`) ON DELETE CASCADE
+);
+
 -- ============================================================================
 -- SEED DATA (Section 9 Group 3 + Faculty + Sprint 1 Demo Records)
 -- ============================================================================
@@ -138,3 +177,13 @@ INSERT INTO `team_members` (`team_id`, `student_id`, `assigned_module`) VALUES
 
 INSERT INTO `document_submissions` (`id`, `team_id`, `submitted_by`, `document_type`, `version_tag`, `file_path_or_drive_url`, `changelog_notes`, `faculty_review_status`, `faculty_comments`) VALUES
 (1, 1, 2, 'SRS', 'v1.0', 'https://docs.google.com/document/d/uninexus-srs-v1', 'Initial SRS & 20 Substantive Features Proposal for Sprint 1.', 'approved', 'Approved for Sprint 1 implementation.');
+
+INSERT INTO `sprints` (`id`, `team_id`, `sprint_number`, `sprint_goal`, `start_date`, `end_date`, `attainment_summary`, `blockers_reported`, `github_pr_or_commit_url`, `status`, `supervisor_remarks`, `attainment_percentage`) VALUES
+(1, 1, 0, 'Framework setup, environment configuration, UML Class diagram, and SRS finalization.', '2026-10-18', '2026-10-24', 'Completed Laravel MVC setup, MySQL migrations, and initial SRS.', 'None', 'https://github.com/cse470-group3/uninexus/pull/1', 'reviewed', 'Great start. Proceed to Sprint 1 features.', 100),
+(2, 1, 1, 'Implement Features 1-5: Skill Matrix, Team Finder, Proposal Bidding, Similarity Checker, and Sprint Planner.', '2026-10-25', '2026-11-08', 'All Sprint 1 features implemented and unit tested across MVC layers.', 'Minor CSS alignment fixed.', 'https://github.com/cse470-group3/uninexus/pull/5', 'in_progress', 'On track.', 85);
+
+INSERT INTO `sprint_tasks` (`sprint_id`, `assigned_to`, `feature_number`, `feature_title`, `task_description`, `git_commit_hash`, `status`) VALUES
+(2, 1, 1, 'Multi-Role Academic Profile & Skill Matrix', 'Create ProfileSkillController and skill matrix JSON tags.', 'a1b2c3d', 'completed'),
+(2, 2, 9, 'Document Version Control & SRS Submission Portal', 'Build DocumentVersionController and version changelog views.', 'i7j8k9l', 'completed'),
+(2, 4, 5, 'Milestone & Weekly Sprint Planning Module', 'Build SprintController and task distribution views.', 'm1n2o3p', 'completed'),
+(2, 4, 6, 'Sprint Attainment & Progress Review Workflow', 'Implement attainment recalculation and Friday review submission.', 'f8d9a2c', 'in_progress');
