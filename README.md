@@ -9,6 +9,8 @@ This application has been scoped to the two assigned consultation features:
   - Supervisors and coordinators publish conflict-free consultation slots.
   - Students book slots for their project teams.
   - Booked slots can be cancelled and reopened.
+  
+POINT TO NOTE - feature 7 already implemented in sprint 1
 
 - **Feature 8: Meeting Minutes & Action Item Tracker** (`ConsultationController`, `MeetingMinute`)
   - Authorized users record minutes for a booked team consultation.
