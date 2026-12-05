@@ -63,7 +63,7 @@
             @if(\Illuminate\Support\Facades\Route::has('proposals.index'))
             <a href="{{ route('proposals.index') }}" class="{{ $navClass('proposals.*') }}">
                 <i class="fa-solid fa-file-shield w-5 text-emerald-400"></i>
-                <span>F3: Topic Proposal Bidding</span>
+                <span>F3 & F4: Bidding & Similarity</span>
             </a>
             @endif
 
