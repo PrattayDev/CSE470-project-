@@ -6,10 +6,11 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentVersionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\ComplianceController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 2: Rownak F9, F15 & F16)
+| UniNexus CSE 470 MVC Web Routes (Sprint 3: Rownak F9, F15, F16 & F17)
 |--------------------------------------------------------------------------
 */
 
@@ -43,4 +44,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/archive', [ArchiveController::class, 'index'])->name('archive.index');
     Route::post('/archive', [ArchiveController::class, 'store'])->middleware('role:supervisor,coordinator')->name('archive.store');
     Route::post('/archive/from-team/{team}', [ArchiveController::class, 'archiveTeam'])->middleware('role:supervisor,coordinator')->name('archive.from_team');
+
+    // Feature 17: Plagiarism & AI-Disclosure Compliance Tracker (Rownak - Sprint 3)
+    Route::get('/compliance', [ComplianceController::class, 'index'])->name('compliance.index');
+    Route::post('/compliance', [ComplianceController::class, 'store'])->middleware('role:student')->name('compliance.store');
+    Route::post('/compliance/{disclosure}/verify', [ComplianceController::class, 'verify'])->middleware('role:supervisor,coordinator')->name('compliance.verify');
 });
