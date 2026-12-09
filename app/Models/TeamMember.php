@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class TeamMember extends Model
 {
     public $timestamps = false;
-    protected $fillable = ['team_id', 'student_id', 'assigned_module', 'joined_at'];
+    protected $fillable = ['team_id', 'student_id', 'joined_at'];
 
     public function team()
     {

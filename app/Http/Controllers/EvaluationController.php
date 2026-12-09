@@ -2,75 +2,81 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PeerEvaluation;
 use App\Models\RubricEvaluation;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\GradingCalculationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
-/**
- * Feature 10: Rubric-Based Evaluation & Individual Viva Grading System (15 Marks: 2 + 3 + 10)
- * Feature 11: Peer Evaluation & Contribution Weightage Calculator
- */
 class EvaluationController extends Controller
 {
     public function __construct(private GradingCalculationService $gradingService)
     {
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $rubrics = RubricEvaluation::with(['team', 'student', 'evaluator'])->get();
-        $peerReviews = PeerEvaluation::with(['evaluator', 'evaluatee'])->latest()->get();
-        $teams = Team::all();
-        $students = User::where('role', 'student')->get();
+        $user = $request->user();
+        $teamIds = match ($user->role) {
+            'student' => TeamMember::where('student_id', $user->id)->pluck('team_id'),
+            'supervisor' => Team::where('supervisor_id', $user->id)->pluck('id'),
+            default => collect(),
+        };
 
-        $weightageMap = [];
-        foreach ($students as $student) {
-            $weightageMap[$student->id] = $this->gradingService->calculatePeerWeightageForStudent(null, $student->id);
-        }
+        $rubrics = RubricEvaluation::with(['team', 'student', 'evaluator'])
+            ->when($user->role === 'student', fn ($query) => $query->where('student_id', $user->id))
+            ->when($user->role === 'supervisor', fn ($query) => $query->whereIn('team_id', $teamIds))
+            ->get();
 
-        return view('evaluations.index', compact('rubrics', 'peerReviews', 'teams', 'students', 'weightageMap'));
+        $teams = $user->role === 'coordinator'
+            ? Team::orderBy('group_name')->get()
+            : Team::whereIn('id', $teamIds)->orderBy('group_name')->get();
+
+        $students = User::where('role', 'student')
+            ->when($user->role === 'student', fn ($query) => $query->whereKey($user->id))
+            ->when($user->role === 'supervisor', fn ($query) => $query->whereIn(
+                'id',
+                TeamMember::whereIn('team_id', $teamIds)->select('student_id')
+            ))
+            ->orderBy('name')
+            ->get();
+
+        return view('evaluations.index', compact('rubrics', 'teams', 'students'));
     }
 
     public function storeRubric(Request $request)
     {
-        $user = Auth::user();
-        if (!$user || !in_array($user->role, ['supervisor', 'coordinator'], true)) {
-            abort(403, 'Only supervisors or coordinators can submit rubric grades.');
-        }
+        $user = $request->user();
 
         $validated = $request->validate([
             'team_id' => 'required|exists:teams,id',
             'student_id' => 'required|exists:users,id',
-            'srs_and_sprint_marks' => 'required|numeric|between:0,2.00',
-            'mvc_implementation_marks' => 'required|numeric|between:0,3.00',
-            'individual_viva_marks' => 'required|numeric|between:0,10.00',
+            'srs_and_sprint_marks' => 'required|numeric|between:0,2',
+            'mvc_implementation_marks' => 'required|numeric|between:0,3',
+            'individual_viva_marks' => 'required|numeric|between:0,10',
             'viva_remarks' => 'nullable|string',
         ]);
 
-        $student = User::findOrFail($validated['student_id']);
-        if ($student->role !== 'student') {
-            return back()->with('error', 'Feature 10 Rejected: Rubric grades can only be recorded for student accounts.');
+        $team = Team::findOrFail($validated['team_id']);
+        if ($user->role === 'supervisor' && (int) $team->supervisor_id !== (int) $user->id) {
+            abort(403, 'You can only evaluate students in teams assigned to you.');
         }
 
-        $inTeam = TeamMember::where('team_id', $validated['team_id'])
+        $student = User::whereKey($validated['student_id'])
+            ->where('role', 'student')
+            ->firstOrFail();
+
+        if (!TeamMember::where('team_id', $team->id)->where('student_id', $student->id)->exists()) {
+            return back()->with('error', 'The selected student does not belong to the specified project team.');
+        }
+
+        $rubric = RubricEvaluation::where('team_id', $team->id)
             ->where('student_id', $student->id)
-            ->exists();
-
-        if (!$inTeam) {
-            return back()->with('error', 'Feature 10 Rejected: Selected student does not belong to the specified project team.');
-        }
-
-        $existingRubric = RubricEvaluation::where('team_id', $validated['team_id'])
-            ->where('student_id', $validated['student_id'])
             ->first();
 
-        if ($existingRubric && $existingRubric->is_finalized) {
-            return back()->with('error', 'Feature 10 Rejected: This student\'s rubric grade has been finalized by the Coordinator and is locked against edits.');
+        if ($rubric?->is_finalized) {
+            return back()->with('error', 'This student\'s rubric grade has been finalized and cannot be changed.');
         }
 
         $total = $this->gradingService->calculateRubricTotal(
@@ -80,78 +86,24 @@ class EvaluationController extends Controller
         );
 
         RubricEvaluation::updateOrCreate(
-            ['team_id' => $validated['team_id'], 'student_id' => $validated['student_id']],
+            ['team_id' => $team->id, 'student_id' => $student->id],
             [
                 'evaluated_by' => $user->id,
                 'srs_and_sprint_marks' => $validated['srs_and_sprint_marks'],
                 'mvc_implementation_marks' => $validated['mvc_implementation_marks'],
                 'individual_viva_marks' => $validated['individual_viva_marks'],
                 'total_marks' => $total,
-                'viva_remarks' => $validated['viva_remarks'],
+                'viva_remarks' => $validated['viva_remarks'] ?? null,
             ]
         );
 
-        return back()->with('success', "Feature 10: Individual CSE 470 Rubric Grade saved (Total: {$total} / 15.00).");
+        return back()->with('success', "Evaluation saved. Total: {$total} / 15.00.");
     }
 
-    public function finalizeRubric(Request $request, RubricEvaluation $rubric)
+    public function finalizeRubric(RubricEvaluation $rubric)
     {
-        $user = Auth::user();
-        if (!$user || $user->role !== 'coordinator') {
-            abort(403, 'Only Course Coordinators can finalize and lock rubric grades.');
-        }
-
         $rubric->update(['is_finalized' => true]);
 
-        return back()->with('success', 'Feature 10: Rubric grade finalized and locked by Coordinator.');
-    }
-
-    public function storePeerEvaluation(Request $request)
-    {
-        $user = Auth::user();
-        if (!$user || $user->role !== 'student') {
-            abort(403, 'Only students can submit peer contribution evaluations.');
-        }
-
-        $validated = $request->validate([
-            'team_id' => 'required|exists:teams,id',
-            'evaluatee_student_id' => 'required|exists:users,id',
-            'coding_contribution_score' => 'required|integer|between:1,10',
-            'sprint_reliability_score' => 'required|integer|between:1,10',
-            'documentation_score' => 'required|integer|between:1,10',
-            'justification' => 'required|string',
-        ]);
-
-        if ((int) $validated['evaluatee_student_id'] === (int) $user->id) {
-            return back()->with('error', 'Feature 11 Rejected: You cannot submit a peer evaluation for yourself.');
-        }
-
-        $evaluatorInTeam = TeamMember::where('team_id', $validated['team_id'])
-            ->where('student_id', $user->id)
-            ->exists();
-
-        $evaluateeInTeam = TeamMember::where('team_id', $validated['team_id'])
-            ->where('student_id', $validated['evaluatee_student_id'])
-            ->exists();
-
-        if (!$evaluatorInTeam || !$evaluateeInTeam) {
-            return back()->with('error', 'Feature 11 Rejected: Both evaluator and evaluatee must be members of the same project team.');
-        }
-
-        PeerEvaluation::updateOrCreate(
-            [
-                'team_id' => $validated['team_id'],
-                'evaluator_student_id' => $user->id,
-                'evaluatee_student_id' => $validated['evaluatee_student_id'],
-            ],
-            [
-                'coding_contribution_score' => $validated['coding_contribution_score'],
-                'sprint_reliability_score' => $validated['sprint_reliability_score'],
-                'documentation_score' => $validated['documentation_score'],
-                'justification' => $validated['justification'],
-            ]
-        );
-
-        return back()->with('success', 'Feature 11: Peer contribution evaluation submitted and team-normalized weightage updated.');
+        return back()->with('success', 'Evaluation finalized.');
     }
 }

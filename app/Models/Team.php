@@ -7,14 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 class Team extends Model
 {
     protected $fillable = [
-        'group_name', 'section', 'leader_id', 'supervisor_id',
-        'status', 'preferred_stack', 'domain_interest'
+        'group_name',
+        'section',
+        'leader_id',
+        'supervisor_id',
     ];
-
-    public function leader()
-    {
-        return $this->belongsTo(User::class, 'leader_id');
-    }
 
     public function supervisor()
     {
@@ -24,30 +21,5 @@ class Team extends Model
     public function members()
     {
         return $this->hasMany(TeamMember::class, 'team_id');
-    }
-
-    public function invitations()
-    {
-        return $this->hasMany(TeamInvitation::class, 'team_id');
-    }
-
-    public function proposals()
-    {
-        return $this->hasMany(Proposal::class, 'team_id');
-    }
-
-    public function sprints()
-    {
-        return $this->hasMany(Sprint::class, 'team_id');
-    }
-
-    public function requisitions()
-    {
-        return $this->hasMany(EquipmentRequisition::class, 'team_id');
-    }
-
-    public function documents()
-    {
-        return $this->hasMany(DocumentSubmission::class, 'team_id');
     }
 }
