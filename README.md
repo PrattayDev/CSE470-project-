@@ -1,4 +1,4 @@
-# UniNexus - Undergraduate Thesis Management System
+# UniNexus
 
 ## Overview
 
@@ -12,7 +12,7 @@ This project was developed incrementally through multiple sprints, with each spr
 
 # Sprint Contributions
 
-## Sprint 1 — Feature 7 Implementation
+## Sprint 1 - Feature 7 Implementation
 
 ### Feature 7: Consultation Slot Booking & Meeting Scheduler
 
@@ -31,7 +31,7 @@ Feature 7 enables students and supervisors to efficiently manage consultation me
 
 ---
 
-## Sprint 2 — Feature 8 Implementation
+## Sprint 2 - Feature 8 Implementation
 
 ### Feature 8: Meeting Minutes Management
 
@@ -50,7 +50,7 @@ Feature 8 allows supervisors and students to maintain structured records of cons
 
 ---
 
-## Sprint 3 — Feature 10 Implementation
+## Sprint 3 - Feature 10 Implementation
 
 ### Feature 10: Evaluation & Rubrics
 
