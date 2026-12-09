@@ -117,10 +117,39 @@ return new class extends Migration
             $table->enum('status', ['todo', 'in_progress', 'completed', 'carried_over'])->default('todo');
             $table->timestamps();
         });
+
+        // 6. Lab Inventory & Requisitions (Feature 12 & Feature 13 - Siddique Sprint 3)
+        Schema::create('lab_equipments', function (Blueprint $table) {
+            $table->id();
+            $table->string('asset_code', 50)->unique();
+            $table->string('equipment_name', 150);
+            $table->string('category', 80);
+            $table->integer('total_quantity')->default(1);
+            $table->integer('available_quantity')->default(1);
+            $table->decimal('daily_late_fine_bdt', 8, 2)->default(50.00);
+            $table->enum('condition_status', ['excellent', 'good', 'maintenance', 'damaged'])->default('excellent');
+            $table->timestamps();
+        });
+
+        Schema::create('equipment_requisitions', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
+            $table->foreignId('equipment_id')->constrained('lab_equipments')->cascadeOnDelete();
+            $table->foreignId('requested_by')->constrained('users')->cascadeOnDelete();
+            $table->integer('quantity')->default(1);
+            $table->date('issue_date');
+            $table->date('due_date');
+            $table->date('returned_date')->nullable();
+            $table->decimal('calculated_fine_bdt', 8, 2)->default(0.00);
+            $table->enum('status', ['requested', 'approved', 'issued', 'returned', 'overdue'])->default('requested');
+            $table->timestamps();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('equipment_requisitions');
+        Schema::dropIfExists('lab_equipments');
         Schema::dropIfExists('sprint_tasks');
         Schema::dropIfExists('sprints');
         Schema::dropIfExists('document_submissions');

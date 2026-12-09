@@ -9,6 +9,8 @@
 --   • Feature 5 (Siddique): Milestone & Weekly Sprint Planning Module
 --   • Feature 6 (Siddique): Sprint Attainment & Progress Review Workflow
 --   • Feature 9 (Rownak): Document Version Control & SRS/Report Submission Portal
+--   • Feature 12 (Siddique): Hardware & Lab Equipment Inventory Management
+--   • Feature 13 (Siddique): Lab Resource Requisition & Return Penalty Workflow
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `uninexus_cse470` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -154,6 +156,40 @@ CREATE TABLE IF NOT EXISTS `sprint_tasks` (
     FOREIGN KEY (`assigned_to`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 
+-- ----------------------------------------------------------------------------
+-- 6. LAB INVENTORY & REQUISITIONS (Feature 12 & Feature 13)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lab_equipments` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `asset_code` VARCHAR(50) UNIQUE NOT NULL,
+    `equipment_name` VARCHAR(150) NOT NULL,
+    `category` VARCHAR(80) NOT NULL,
+    `total_quantity` INT NOT NULL DEFAULT 1,
+    `available_quantity` INT NOT NULL DEFAULT 1,
+    `daily_late_fine_bdt` DECIMAL(8,2) NOT NULL DEFAULT 50.00,
+    `condition_status` ENUM('excellent', 'good', 'maintenance', 'damaged') DEFAULT 'excellent',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS `equipment_requisitions` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `team_id` BIGINT UNSIGNED NOT NULL,
+    `equipment_id` BIGINT UNSIGNED NOT NULL,
+    `requested_by` BIGINT UNSIGNED NOT NULL,
+    `quantity` INT NOT NULL DEFAULT 1,
+    `issue_date` DATE NOT NULL,
+    `due_date` DATE NOT NULL,
+    `returned_date` DATE NULL,
+    `calculated_fine_bdt` DECIMAL(8,2) DEFAULT 0.00,
+    `status` ENUM('requested', 'approved', 'issued', 'returned', 'overdue') DEFAULT 'requested',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`equipment_id`) REFERENCES `lab_equipments`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`requested_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
+);
+
 -- ============================================================================
 -- SEED DATA (Section 9 Group 3 + Faculty + Sprint 1 Demo Records)
 -- ============================================================================
@@ -187,3 +223,11 @@ INSERT INTO `sprint_tasks` (`sprint_id`, `assigned_to`, `feature_number`, `featu
 (2, 2, 9, 'Document Version Control & SRS Submission Portal', 'Build DocumentVersionController and version changelog views.', 'i7j8k9l', 'completed'),
 (2, 4, 5, 'Milestone & Weekly Sprint Planning Module', 'Build SprintController and task distribution views.', 'm1n2o3p', 'completed'),
 (2, 4, 6, 'Sprint Attainment & Progress Review Workflow', 'Implement attainment recalculation and Friday review submission.', 'f8d9a2c', 'in_progress');
+
+INSERT INTO `lab_equipments` (`id`, `asset_code`, `equipment_name`, `category`, `total_quantity`, `available_quantity`, `daily_late_fine_bdt`, `condition_status`) VALUES
+(1, 'BRACU-IOT-01', 'Raspberry Pi 5 (8GB Kit)', 'Embedded Systems', 10, 8, 50.00, 'excellent'),
+(2, 'BRACU-GPU-02', 'NVIDIA Jetson Nano Developer Kit', 'AI / Edge Computing', 5, 4, 100.00, 'excellent'),
+(3, 'BRACU-SEN-03', 'Arduino Mega Sensor Bundle', 'Robotics / IoT', 15, 14, 30.00, 'good');
+
+INSERT INTO `equipment_requisitions` (`team_id`, `equipment_id`, `requested_by`, `quantity`, `issue_date`, `due_date`, `returned_date`, `calculated_fine_bdt`, `status`) VALUES
+(1, 1, 4, 1, '2026-10-15', '2026-10-29', NULL, 0.00, 'issued');

@@ -6,11 +6,12 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileSkillController;
 use App\Http\Controllers\TeamFormationController;
 use App\Http\Controllers\DocumentVersionController;
+use App\Http\Controllers\LabInventoryController;
 use App\Http\Controllers\SprintController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 1 & 2: Auth + F1, F2, F9, F5 & F6)
+| UniNexus CSE 470 MVC Web Routes (Sprint 1–3: Auth + F1, F2, F9, F5, F6, F12 & F13)
 |--------------------------------------------------------------------------
 */
 
@@ -51,4 +52,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/sprints/tasks', [SprintController::class, 'storeTask'])->middleware('role:student,supervisor,coordinator')->name('sprints.tasks.store');
     Route::post('/sprints/tasks/{task}/status', [SprintController::class, 'updateTaskStatus'])->middleware('role:student,supervisor,coordinator')->name('sprints.tasks.status');
     Route::post('/sprints/{sprint}/attainment', [SprintController::class, 'submitAttainment'])->middleware('role:student,supervisor,coordinator')->name('sprints.attainment');
+
+    // Feature 12: Hardware & Lab Equipment Inventory + Feature 13: Requisition & Return Penalty Workflow (Siddique - Sprint 3)
+    Route::get('/inventory', [LabInventoryController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory/equipment', [LabInventoryController::class, 'storeEquipment'])->middleware('role:lab_admin,coordinator')->name('inventory.equipment.store');
+    Route::post('/inventory/equipment/{equipment}/update', [LabInventoryController::class, 'updateEquipment'])->middleware('role:lab_admin,coordinator')->name('inventory.equipment.update');
+    Route::post('/inventory/requisition', [LabInventoryController::class, 'requestEquipment'])->middleware('role:student')->name('inventory.requisition.store');
+    Route::post('/inventory/requisition/{requisition}/approve', [LabInventoryController::class, 'approveRequisition'])->middleware('role:lab_admin,coordinator')->name('inventory.requisition.approve');
+    Route::post('/inventory/requisition/{requisition}/return', [LabInventoryController::class, 'returnEquipment'])->middleware('role:lab_admin,coordinator')->name('inventory.requisition.return');
+    Route::post('/inventory/requisition/{requisition}/pay-fine', [LabInventoryController::class, 'payFine'])->middleware('role:lab_admin,coordinator')->name('inventory.requisition.pay');
 });
