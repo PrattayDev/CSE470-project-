@@ -1,4 +1,4 @@
-# UniNexus — Undergraduate Thesis Management System
+# UniNexus - Undergraduate Thesis Management System
 
 ## Overview
 
