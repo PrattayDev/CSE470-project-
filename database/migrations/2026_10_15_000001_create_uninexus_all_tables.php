@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('name', 120);
             $table->string('email', 150)->unique();
             $table->string('password');
-            $table->enum('role', ['student', 'supervisor', 'coordinator'])->default('student');
+            $table->enum('role', ['student', 'supervisor', 'coordinator', 'lab_admin'])->default('student');
             $table->timestamps();
         });
 

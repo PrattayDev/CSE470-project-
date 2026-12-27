@@ -16,7 +16,7 @@
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div>
                     <label class="mb-1 block text-xs font-medium text-slate-600">Select Team</label>
-                    <select name="team_id" required class="w-full rounded border bg-white px-3 py-1.5">
+                    <select id="teamSelect" name="team_id" required class="w-full rounded border bg-white px-3 py-1.5">
                         <option value="">Choose a team</option>
                         @foreach($teams as $team)
                             <option value="{{ $team->id }}" @selected(old('team_id') == $team->id)>{{ $team->group_name }}</option>
@@ -25,10 +25,15 @@
                 </div>
                 <div>
                     <label class="mb-1 block text-xs font-medium text-slate-600">Select Student</label>
-                    <select name="student_id" required class="w-full rounded border bg-white px-3 py-1.5">
+                    <select id="studentSelect" name="student_id" required class="w-full rounded border bg-white px-3 py-1.5">
                         <option value="">Choose a student</option>
                         @foreach($students as $student)
-                            <option value="{{ $student->id }}" @selected(old('student_id') == $student->id)>
+                            @php
+                                $teamId = $student->team_id ?? $student->teams?->pluck('id')->join(',') ?? '';
+                            @endphp
+                            <option value="{{ $student->id }}"
+                                    data-team-ids="{{ $teamId }}"
+                                    @selected(old('student_id') == $student->id)>
                                 {{ $student->name }}
                             </option>
                         @endforeach
@@ -59,6 +64,42 @@
             </button>
         </form>
     </section>
+
+    <script>
+        (function () {
+            const teamSelect = document.getElementById('teamSelect');
+            const studentSelect = document.getElementById('studentSelect');
+            if (!teamSelect || !studentSelect) return;
+
+            function filterStudentsByTeam() {
+                const selectedTeamId = teamSelect.value;
+                const options = studentSelect.querySelectorAll('option[value]:not([value=""])');
+                let hasValidSelection = false;
+
+                options.forEach((option) => {
+                    const teamIds = (option.getAttribute('data-team-ids') || '')
+                        .split(',')
+                        .map((id) => id.trim())
+                        .filter(Boolean);
+
+                    const matches = !selectedTeamId || teamIds.length === 0 || teamIds.includes(selectedTeamId);
+                    option.hidden = !matches;
+                    option.disabled = !matches;
+
+                    if (matches && option.selected) {
+                        hasValidSelection = true;
+                    }
+                });
+
+                if (!hasValidSelection) {
+                    studentSelect.value = '';
+                }
+            }
+
+            teamSelect.addEventListener('change', filterStudentsByTeam);
+            filterStudentsByTeam();
+        })();
+    </script>
 @endif
 
 <section class="rounded-xl border bg-white p-6 shadow-sm">
