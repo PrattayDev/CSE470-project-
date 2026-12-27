@@ -41,13 +41,13 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'student_or_faculty_id' => 'F7-SUPERVISOR-01',
-                'name' => 'Feature 7 Supervisor',
+                'name' => 'Supervisor',
                 'email' => 'supervisor.f7@uninexus.test',
                 'role' => 'supervisor',
             ],
             [
                 'student_or_faculty_id' => 'F7-COORDINATOR-01',
-                'name' => 'Feature 7 Coordinator',
+                'name' => 'Coordinator',
                 'email' => 'coordinator.f7@uninexus.test',
                 'role' => 'coordinator',
             ],
@@ -79,7 +79,16 @@ class DatabaseSeeder extends Seeder
                 }
             }
 
-            $teamName = 'Feature 7 Sample Team';
+            $studentEmails = array_column(
+                array_filter($accounts, fn (array $account): bool => $account['role'] === 'student'),
+                'email'
+            );
+            $studentIds = DB::table('users')->whereIn('email', $studentEmails)->pluck('id');
+            $leaderId = DB::table('users')
+                ->where('email', 'samara.shahjeen.huq@g.bracu.ac.bd')
+                ->value('id');
+
+            $teamName = 'UniNexus Team';
             $teamAttributes = [
                 'group_name' => $teamName,
                 'updated_at' => $now,
@@ -89,7 +98,7 @@ class DatabaseSeeder extends Seeder
                 $teamAttributes['section'] = '09';
             }
             if (Schema::hasColumn('teams', 'leader_id')) {
-                $teamAttributes['leader_id'] = $studentId;
+                $teamAttributes['leader_id'] = $leaderId;
             }
             if (Schema::hasColumn('teams', 'status')) {
                 $teamAttributes['status'] = 'forming';
@@ -105,12 +114,6 @@ class DatabaseSeeder extends Seeder
                 $teamId = DB::table('teams')->insertGetId($teamAttributes + ['created_at' => $now]);
             }
 
-            $studentEmails = array_column(
-                array_filter($accounts, fn (array $account): bool => $account['role'] === 'student'),
-                'email'
-            );
-
-            $studentIds = DB::table('users')->whereIn('email', $studentEmails)->pluck('id');
             foreach ($studentIds as $studentId) {
                 DB::table('team_members')->updateOrInsert(
                     ['team_id' => $teamId, 'student_id' => $studentId],
