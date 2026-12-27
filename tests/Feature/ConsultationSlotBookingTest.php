@@ -159,15 +159,46 @@ class ConsultationSlotBookingTest extends TestCase
     {
         $this->seed();
 
-        $student = User::where('email', 'student.f7@uninexus.test')->firstOrFail();
         $team = Team::where('group_name', 'Feature 7 Sample Team')->firstOrFail();
+        $students = User::where('role', 'student')->orderBy('name')->get();
 
-        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('users', 6);
         $this->assertDatabaseCount('teams', 1);
-        $this->assertDatabaseHas('team_members', [
-            'team_id' => $team->id,
-            'student_id' => $student->id,
+        $this->assertDatabaseCount('team_members', 4);
+        $this->assertDatabaseHas('users', [
+            'name' => 'Samara Shahjeen Huq',
+            'email' => 'samara.shahjeen.huq@g.bracu.ac.bd',
+            'role' => 'student',
         ]);
+        $this->assertSame([
+            'Md Siddique Biswas',
+            'Prattay Dev Burman',
+            'Rownak Jahan',
+            'Samara Shahjeen Huq',
+        ], $students->pluck('name')->all());
+        $this->assertSame([
+            'md.siddique.biswas@g.bracu.ac.bd',
+            'prattay.dev.burman@g.bracu.ac.bd',
+            'rownak.jahan@g.bracu.ac.bd',
+            'samara.shahjeen.huq@g.bracu.ac.bd',
+        ], $students->pluck('email')->all());
+
+        foreach ($students as $teamMember) {
+            $this->assertDatabaseHas('team_members', [
+                'team_id' => $team->id,
+                'student_id' => $teamMember->id,
+            ]);
+        }
+
+        $this->actingAs(User::where('role', 'supervisor')->firstOrFail())
+            ->get(route('evaluations.index'))
+            ->assertOk()
+            ->assertSee('Samara Shahjeen Huq')
+            ->assertSee('Prattay Dev Burman')
+            ->assertSee('Rownak Jahan')
+            ->assertSee('Md Siddique Biswas')
+            ->assertSee('<i class="fa-solid fa-circle-user mr-1" aria-hidden="true"></i>Supervisor', false);
+
         $this->assertTrue(Schema::hasTable('meeting_minutes'));
         $this->assertFalse(Schema::hasTable('system_notifications'));
         $this->assertFalse(Schema::hasTable('proposals'));

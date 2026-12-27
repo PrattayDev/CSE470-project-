@@ -90,7 +90,7 @@
                     Role: {{ auth()->user()->role }}
                 </span>
                 <span class="text-xs font-semibold text-slate-600">
-                    <i class="fa-solid fa-circle-user mr-1" aria-hidden="true"></i>{{ auth()->user()->name }}
+                    <i class="fa-solid fa-circle-user mr-1" aria-hidden="true"></i>{{ ucfirst(auth()->user()->role) }}
                 </span>
             </header>
         @endauth

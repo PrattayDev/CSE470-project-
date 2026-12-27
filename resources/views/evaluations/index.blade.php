@@ -29,7 +29,7 @@
                         <option value="">Choose a student</option>
                         @foreach($students as $student)
                             <option value="{{ $student->id }}" @selected(old('student_id') == $student->id)>
-                                {{ $student->name }} ({{ $student->student_or_faculty_id }})
+                                {{ $student->name }}
                             </option>
                         @endforeach
                     </select>

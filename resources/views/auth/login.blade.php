@@ -7,7 +7,7 @@
         @csrf
         <div>
             <label class="block text-sm font-medium mb-1">University Email</label>
-            <input type="email" name="email" value="student.f7@uninexus.test" required class="w-full border rounded-lg px-3 py-2">
+            <input type="email" name="email" value="samara.shahjeen.huq@g.bracu.ac.bd" required class="w-full border rounded-lg px-3 py-2">
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Password</label>
@@ -18,7 +18,7 @@
         </button>
     </form>
     <p class="text-xs text-slate-500 mt-4">Seed demo accounts use password <code>password123</code>:<br>
-    • Student: <code>student.f7@uninexus.test</code><br>
+    • Student: <code>samara.shahjeen.huq@g.bracu.ac.bd</code><br>
     • Supervisor: <code>supervisor.f7@uninexus.test</code><br>
     • Coordinator: <code>coordinator.f7@uninexus.test</code></p>
     <div class="mt-4 text-center">
