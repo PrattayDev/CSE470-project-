@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $now = now();
         $password = Hash::make('password123');
+
         $accounts = [
             [
                 'student_or_faculty_id' => 'F7-STUDENT-01',
@@ -54,7 +55,10 @@ class DatabaseSeeder extends Seeder
         ];
 
         DB::transaction(function () use ($accounts, $now, $password): void {
+
+            // Create users
             foreach ($accounts as $account) {
+
                 $legacyEmail = $account['legacy_email'] ?? null;
                 unset($account['legacy_email']);
 
@@ -62,6 +66,7 @@ class DatabaseSeeder extends Seeder
                     'password' => $password,
                     'updated_at' => $now,
                 ]);
+
                 $existingUserId = DB::table('users')
                     ->where('email', $account['email'])
                     ->value('id');
@@ -73,22 +78,33 @@ class DatabaseSeeder extends Seeder
                 }
 
                 if ($existingUserId) {
-                    DB::table('users')->where('id', $existingUserId)->update($attributes);
+                    DB::table('users')
+                        ->where('id', $existingUserId)
+                        ->update($attributes);
                 } else {
-                    DB::table('users')->insert($attributes + ['created_at' => $now]);
+                    DB::table('users')
+                        ->insert($attributes + ['created_at' => $now]);
                 }
             }
 
+
+            // Get student IDs
             $studentEmails = array_column(
-                array_filter($accounts, fn (array $account): bool => $account['role'] === 'student'),
+                array_filter(
+                    $accounts,
+                    fn (array $account): bool => $account['role'] === 'student'
+                ),
                 'email'
             );
-            $studentIds = DB::table('users')->whereIn('email', $studentEmails)->pluck('id');
-            $leaderId = DB::table('users')
-                ->where('email', 'samara.shahjeen.huq@g.bracu.ac.bd')
-                ->value('id');
 
+            $studentIds = DB::table('users')
+                ->whereIn('email', $studentEmails)
+                ->pluck('id');
+
+
+            // Create UniNexus Team
             $teamName = 'UniNexus Team';
+
             $teamAttributes = [
                 'group_name' => $teamName,
                 'updated_at' => $now,
@@ -97,29 +113,66 @@ class DatabaseSeeder extends Seeder
             if (Schema::hasColumn('teams', 'section')) {
                 $teamAttributes['section'] = '09';
             }
+
             if (Schema::hasColumn('teams', 'leader_id')) {
+                $leaderId = DB::table('users')
+                    ->where('email', 'samara.shahjeen.huq@g.bracu.ac.bd')
+                    ->value('id');
+
                 $teamAttributes['leader_id'] = $leaderId;
             }
+
             if (Schema::hasColumn('teams', 'status')) {
                 $teamAttributes['status'] = 'forming';
             }
+
             if (Schema::hasColumn('teams', 'preferred_stack')) {
                 $teamAttributes['preferred_stack'] = 'Laravel MVC + MySQL';
             }
 
-            $teamId = DB::table('teams')->where('group_name', $teamName)->value('id');
+
+            $teamId = DB::table('teams')
+                ->where('group_name', $teamName)
+                ->value('id');
+
+
             if ($teamId) {
-                DB::table('teams')->where('id', $teamId)->update($teamAttributes);
+                DB::table('teams')
+                    ->where('id', $teamId)
+                    ->update($teamAttributes);
             } else {
-                $teamId = DB::table('teams')->insertGetId($teamAttributes + ['created_at' => $now]);
+                $teamId = DB::table('teams')
+                    ->insertGetId($teamAttributes + [
+                        'created_at' => $now
+                    ]);
             }
 
+
+            // Add students to UniNexus Team
             foreach ($studentIds as $studentId) {
                 DB::table('team_members')->updateOrInsert(
-                    ['team_id' => $teamId, 'student_id' => $studentId],
-                    ['student_id' => $studentId]
+                    [
+                        'team_id' => $teamId,
+                        'student_id' => $studentId
+                    ],
+                    [
+                        'student_id' => $studentId
+                    ]
                 );
             }
+
+
+            // Create CodeX Team for Sprint 4 conflict testing
+            DB::table('teams')->updateOrInsert(
+                [
+                    'group_name' => 'CodeX Team'
+                ],
+                [
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]
+            );
+
         });
     }
 }
