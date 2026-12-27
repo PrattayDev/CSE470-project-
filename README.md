@@ -42,4 +42,6 @@ Feature 14 provides an automated scheduling system for managing thesis defense a
 - Detecting faculty panel time-overlap conflicts.
 - Ensuring conflict-free defense scheduling through automated validation.
 
----
+Feature 7 - Implemented in sprint 1
+Feature 8 - Implemented in sprint 2
+Feature 10 - Implemented in sprint 3
