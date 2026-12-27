@@ -15,52 +15,88 @@ class DatabaseSeeder extends Seeder
         $password = Hash::make('password123');
 
         $accounts = [
+            // UniNexus Team students
             [
                 'student_or_faculty_id' => 'F7-STUDENT-01',
                 'name' => 'Samara Shahjeen Huq',
                 'email' => 'samara.shahjeen.huq@g.bracu.ac.bd',
                 'role' => 'student',
                 'legacy_email' => 'student.f7@uninexus.test',
+                'team' => 'UniNexus Team',
             ],
             [
                 'student_or_faculty_id' => 'F7-STUDENT-02',
                 'name' => 'Prattay Dev Burman',
                 'email' => 'prattay.dev.burman@g.bracu.ac.bd',
                 'role' => 'student',
+                'team' => 'UniNexus Team',
             ],
             [
                 'student_or_faculty_id' => 'F7-STUDENT-03',
                 'name' => 'Rownak Jahan',
                 'email' => 'rownak.jahan@g.bracu.ac.bd',
                 'role' => 'student',
+                'team' => 'UniNexus Team',
             ],
             [
                 'student_or_faculty_id' => 'F7-STUDENT-04',
                 'name' => 'Md Siddique Biswas',
                 'email' => 'md.siddique.biswas@g.bracu.ac.bd',
                 'role' => 'student',
+                'team' => 'UniNexus Team',
             ],
+
+            // CodeX Team students
+            [
+                'student_or_faculty_id' => 'CX-STUDENT-01',
+                'name' => 'Arafat Hossain',
+                'email' => 'arafat.hossain@g.bracu.ac.bd',
+                'role' => 'student',
+                'team' => 'CodeX Team',
+            ],
+            [
+                'student_or_faculty_id' => 'CX-STUDENT-02',
+                'name' => 'Nusrat Jahan',
+                'email' => 'nusrat.jahan@g.bracu.ac.bd',
+                'role' => 'student',
+                'team' => 'CodeX Team',
+            ],
+            [
+                'student_or_faculty_id' => 'CX-STUDENT-03',
+                'name' => 'Tanvir Ahmed',
+                'email' => 'tanvir.ahmed@g.bracu.ac.bd',
+                'role' => 'student',
+                'team' => 'CodeX Team',
+            ],
+
+            // Faculty & Admin accounts (matching login page demo accounts)
             [
                 'student_or_faculty_id' => 'F7-SUPERVISOR-01',
                 'name' => 'Supervisor',
-                'email' => 'supervisor.f7@uninexus.test',
+                'email' => 'faculty.cse470@bracu.ac.bd',
                 'role' => 'supervisor',
+                'legacy_email' => 'supervisor.f7@uninexus.test',
+            ],
+            [
+                'student_or_faculty_id' => 'F7-LABADMIN-01',
+                'name' => 'Lab Admin',
+                'email' => 'labadmin@bracu.ac.bd',
+                'role' => 'lab_admin',
             ],
             [
                 'student_or_faculty_id' => 'F7-COORDINATOR-01',
                 'name' => 'Coordinator',
-                'email' => 'coordinator.f7@uninexus.test',
+                'email' => 'coordinator.cse470@bracu.ac.bd',
                 'role' => 'coordinator',
+                'legacy_email' => 'coordinator.f7@uninexus.test',
             ],
         ];
 
         DB::transaction(function () use ($accounts, $now, $password): void {
-
-            // Create users
+            // Create or update users
             foreach ($accounts as $account) {
-
                 $legacyEmail = $account['legacy_email'] ?? null;
-                unset($account['legacy_email']);
+                unset($account['legacy_email'], $account['team']);
 
                 $attributes = array_merge($account, [
                     'password' => $password,
@@ -87,92 +123,111 @@ class DatabaseSeeder extends Seeder
                 }
             }
 
-
-            // Get student IDs
-            $studentEmails = array_column(
-                array_filter(
-                    $accounts,
-                    fn (array $account): bool => $account['role'] === 'student'
-                ),
-                'email'
-            );
-
-            $studentIds = DB::table('users')
-                ->whereIn('email', $studentEmails)
-                ->pluck('id');
-
-
             // Create UniNexus Team
-            $teamName = 'UniNexus Team';
-
-            $teamAttributes = [
-                'group_name' => $teamName,
+            $uniNexusTeamName = 'UniNexus Team';
+            $uniNexusAttributes = [
+                'group_name' => $uniNexusTeamName,
                 'updated_at' => $now,
             ];
 
             if (Schema::hasColumn('teams', 'section')) {
-                $teamAttributes['section'] = '09';
+                $uniNexusAttributes['section'] = '09';
             }
 
             if (Schema::hasColumn('teams', 'leader_id')) {
-                $leaderId = DB::table('users')
+                $uniNexusAttributes['leader_id'] = DB::table('users')
                     ->where('email', 'samara.shahjeen.huq@g.bracu.ac.bd')
                     ->value('id');
-
-                $teamAttributes['leader_id'] = $leaderId;
             }
 
             if (Schema::hasColumn('teams', 'status')) {
-                $teamAttributes['status'] = 'forming';
+                $uniNexusAttributes['status'] = 'forming';
             }
 
             if (Schema::hasColumn('teams', 'preferred_stack')) {
-                $teamAttributes['preferred_stack'] = 'Laravel MVC + MySQL';
+                $uniNexusAttributes['preferred_stack'] = 'Laravel MVC + MySQL';
             }
 
-
-            $teamId = DB::table('teams')
-                ->where('group_name', $teamName)
+            $uniNexusTeamId = DB::table('teams')
+                ->where('group_name', $uniNexusTeamName)
                 ->value('id');
 
-
-            if ($teamId) {
+            if ($uniNexusTeamId) {
                 DB::table('teams')
-                    ->where('id', $teamId)
-                    ->update($teamAttributes);
+                    ->where('id', $uniNexusTeamId)
+                    ->update($uniNexusAttributes);
             } else {
-                $teamId = DB::table('teams')
-                    ->insertGetId($teamAttributes + [
-                        'created_at' => $now
-                    ]);
+                $uniNexusTeamId = DB::table('teams')
+                    ->insertGetId($uniNexusAttributes + ['created_at' => $now]);
             }
-
-
-            // Add students to UniNexus Team
-            foreach ($studentIds as $studentId) {
-                DB::table('team_members')->updateOrInsert(
-                    [
-                        'team_id' => $teamId,
-                        'student_id' => $studentId
-                    ],
-                    [
-                        'student_id' => $studentId
-                    ]
-                );
-            }
-
 
             // Create CodeX Team for Sprint 4 conflict testing
-            DB::table('teams')->updateOrInsert(
-                [
-                    'group_name' => 'CodeX Team'
-                ],
-                [
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]
-            );
+            $codexTeamName = 'CodeX Team';
+            $codexAttributes = [
+                'group_name' => $codexTeamName,
+                'updated_at' => $now,
+            ];
 
+            if (Schema::hasColumn('teams', 'section')) {
+                $codexAttributes['section'] = '09';
+            }
+
+            if (Schema::hasColumn('teams', 'leader_id')) {
+                $codexAttributes['leader_id'] = DB::table('users')
+                    ->where('email', 'arafat.hossain@g.bracu.ac.bd')
+                    ->value('id');
+            }
+
+            if (Schema::hasColumn('teams', 'status')) {
+                $codexAttributes['status'] = 'forming';
+            }
+
+            if (Schema::hasColumn('teams', 'preferred_stack')) {
+                $codexAttributes['preferred_stack'] = 'Laravel MVC + MySQL';
+            }
+
+            $codexTeamId = DB::table('teams')
+                ->where('group_name', $codexTeamName)
+                ->value('id');
+
+            if ($codexTeamId) {
+                DB::table('teams')
+                    ->where('id', $codexTeamId)
+                    ->update($codexAttributes);
+            } else {
+                $codexTeamId = DB::table('teams')
+                    ->insertGetId($codexAttributes + ['created_at' => $now]);
+            }
+
+            $teamIdsByName = [
+                $uniNexusTeamName => $uniNexusTeamId,
+                $codexTeamName => $codexTeamId,
+            ];
+
+            // Attach students to their respective teams
+            foreach ($accounts as $account) {
+                if ($account['role'] !== 'student' || empty($account['team'])) {
+                    continue;
+                }
+
+                $studentId = DB::table('users')
+                    ->where('email', $account['email'])
+                    ->value('id');
+
+                $teamId = $teamIdsByName[$account['team']] ?? null;
+
+                if ($studentId && $teamId) {
+                    DB::table('team_members')->updateOrInsert(
+                        [
+                            'team_id' => $teamId,
+                            'student_id' => $studentId,
+                        ],
+                        [
+                            'student_id' => $studentId,
+                        ]
+                    );
+                }
+            }
         });
     }
 }
