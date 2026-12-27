@@ -16,8 +16,27 @@ class DatabaseSeeder extends Seeder
         $accounts = [
             [
                 'student_or_faculty_id' => 'F7-STUDENT-01',
-                'name' => 'Feature 7 Student',
-                'email' => 'student.f7@uninexus.test',
+                'name' => 'Samara Shahjeen Huq',
+                'email' => 'samara.shahjeen.huq@g.bracu.ac.bd',
+                'role' => 'student',
+                'legacy_email' => 'student.f7@uninexus.test',
+            ],
+            [
+                'student_or_faculty_id' => 'F7-STUDENT-02',
+                'name' => 'Prattay Dev Burman',
+                'email' => 'prattay.dev.burman@g.bracu.ac.bd',
+                'role' => 'student',
+            ],
+            [
+                'student_or_faculty_id' => 'F7-STUDENT-03',
+                'name' => 'Rownak Jahan',
+                'email' => 'rownak.jahan@g.bracu.ac.bd',
+                'role' => 'student',
+            ],
+            [
+                'student_or_faculty_id' => 'F7-STUDENT-04',
+                'name' => 'Md Siddique Biswas',
+                'email' => 'md.siddique.biswas@g.bracu.ac.bd',
                 'role' => 'student',
             ],
             [
@@ -36,6 +55,9 @@ class DatabaseSeeder extends Seeder
 
         DB::transaction(function () use ($accounts, $now, $password): void {
             foreach ($accounts as $account) {
+                $legacyEmail = $account['legacy_email'] ?? null;
+                unset($account['legacy_email']);
+
                 $attributes = array_merge($account, [
                     'password' => $password,
                     'updated_at' => $now,
@@ -44,6 +66,12 @@ class DatabaseSeeder extends Seeder
                     ->where('email', $account['email'])
                     ->value('id');
 
+                if (! $existingUserId && $legacyEmail) {
+                    $existingUserId = DB::table('users')
+                        ->where('email', $legacyEmail)
+                        ->value('id');
+                }
+
                 if ($existingUserId) {
                     DB::table('users')->where('id', $existingUserId)->update($attributes);
                 } else {
@@ -51,9 +79,6 @@ class DatabaseSeeder extends Seeder
                 }
             }
 
-            $studentId = DB::table('users')
-                ->where('email', 'student.f7@uninexus.test')
-                ->value('id');
             $teamName = 'Feature 7 Sample Team';
             $teamAttributes = [
                 'group_name' => $teamName,
@@ -80,10 +105,18 @@ class DatabaseSeeder extends Seeder
                 $teamId = DB::table('teams')->insertGetId($teamAttributes + ['created_at' => $now]);
             }
 
-            DB::table('team_members')->updateOrInsert(
-                ['team_id' => $teamId, 'student_id' => $studentId],
-                ['student_id' => $studentId]
+            $studentEmails = array_column(
+                array_filter($accounts, fn (array $account): bool => $account['role'] === 'student'),
+                'email'
             );
+
+            $studentIds = DB::table('users')->whereIn('email', $studentEmails)->pluck('id');
+            foreach ($studentIds as $studentId) {
+                DB::table('team_members')->updateOrInsert(
+                    ['team_id' => $teamId, 'student_id' => $studentId],
+                    ['student_id' => $studentId]
+                );
+            }
         });
     }
 }
