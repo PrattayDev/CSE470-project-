@@ -1,6 +1,6 @@
-# UniNexus — Feature 7
+# UniNexus — Assigned Sprint Features
 
-UniNexus is a Laravel 10 MVC application scoped to **Feature 7: Consultation Slot Booking & Meeting Scheduler**.
+UniNexus is a Laravel 10 MVC application scoped here to Features 7, 8, 10, 11, and 14.
 
 ## Feature 7
 
@@ -10,16 +10,43 @@ UniNexus is a Laravel 10 MVC application scoped to **Feature 7: Consultation Slo
 - Students can cancel their own team's booking; supervisors can cancel bookings on their own slots; coordinators can cancel any booking.
 - Users must sign in, and role middleware restricts slot publishing and booking actions.
 
-## Shared infrastructure retained
+## Feature 8
 
-Authentication and the shared Blade layout are retained. The minimum feature data model is:
+- Supervisors and coordinators can save meeting summaries for booked consultations.
+- Students on the booked team and the slot's supervisor can create and track action items.
+- Action item states are `pending`, `in_progress`, and `resolved`.
+
+## Feature 11
+
+- Students can evaluate other students in their team once per teammate.
+- Coding contribution, sprint reliability, and documentation contribution are each rated from 1 to 10.
+- Each teammate's received score is averaged equally across the three criteria, then normalized to a team percentage. Members without submitted ratings show as awaiting evaluations.
+- Only current student teammates may submit evaluations; self-evaluations and duplicate submissions are rejected.
+
+## Feature 14
+
+- Coordinators schedule team defenses and select one or more supervisor/coordinator panel members.
+- Each schedule records a room and external examiner name/email.
+- Overlapping room, faculty-panel, and external-examiner assignments are rejected. Back-to-back schedules are allowed.
+- Authenticated users can view the schedule; only coordinators can create one.
+
+## Feature 10
+
+- Supervisors and coordinators can submit and update per-student grades for the official 2 + 3 + 10 rubric.
+- Totals are calculated and stored out of 15; coordinators can finalize and lock a grade.
+- Students can see their own results; faculty can see all recorded evaluations.
+
+## Shared infrastructure
+
+Authentication and the shared Blade layout are retained. The application data model includes:
 
 - `users`: login identity and role
-- `teams`: team name displayed with a booking
-- `team_members`: verifies which teams a student may book for
-- `consultation_slots`: published slots, bookings, and agenda
+- `teams` and `team_members`: team membership and eligibility
+- `consultation_slots`, `meeting_minutes`, and `action_items`: consultations and follow-ups
+- `peer_evaluations`: one evaluation per team/evaluator/evaluatee
+- `defense_schedules` and `defense_schedule_panel_members`: defense appointments and faculty panels
 
-Feature 7 intentionally depends on pre-existing team and membership records. The seed data creates one sample student, supervisor, coordinator, team, and membership so the feature can be exercised immediately. Team-formation functionality is not included.
+Team formation is not included. The seed data creates one sample student, supervisor, coordinator, team, and membership.
 
 ## Local setup
 
@@ -37,7 +64,7 @@ Feature 7 intentionally depends on pre-existing team and membership records. The
    php artisan key:generate
    ```
 
-4. Create the clean Feature 7 schema and sample accounts:
+4. Create the schema and sample accounts:
 
    ```sh
    php artisan migrate:fresh --seed
@@ -65,7 +92,7 @@ The sample student is a member of the seeded sample team. Seeding is safe to rer
 
 ## Verification
 
-The automated Feature 7 tests use an in-memory SQLite database:
+The automated tests use an in-memory SQLite database and cover the implemented consultation, minutes/action-item, peer-evaluation, and defense-scheduling flows:
 
 ```sh
 php artisan test

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActionItem;
 use App\Models\ConsultationSlot;
+use App\Models\MeetingMinute;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ConsultationController extends Controller
 {
@@ -18,7 +21,12 @@ class ConsultationController extends Controller
         $dateFilter = trim((string) $request->query('date', ''));
         $teamFilter = trim((string) $request->query('team_id', ''));
 
-        $slots = ConsultationSlot::with(['supervisor', 'bookedTeam'])
+        $slots = ConsultationSlot::with([
+            'supervisor',
+            'bookedTeam.teamMembers',
+            'meetingMinute',
+            'actionItems',
+        ])
             ->when($statusFilter !== '', fn ($query) => $query->where('status', $statusFilter))
             ->when($dateFilter !== '', fn ($query) => $query->whereDate('slot_date', $dateFilter))
             ->when($teamFilter !== '', fn ($query) => $query->where('booked_by_team_id', (int) $teamFilter))
@@ -27,7 +35,12 @@ class ConsultationController extends Controller
             ->get();
 
         $supervisors = User::where('role', 'supervisor')->orderBy('name')->get();
-        $teams = Team::orderBy('group_name')->get();
+        $teams = Team::query()
+            ->when(Auth::user()->role === 'student', function ($query) {
+                $query->whereHas('teamMembers', fn ($members) => $members->where('student_id', Auth::id()));
+            })
+            ->orderBy('group_name')
+            ->get();
 
         return view('consultations.index', compact(
             'slots',
@@ -43,24 +56,26 @@ class ConsultationController extends Controller
     {
         $user = Auth::user();
         if (!$user || !in_array($user->role, ['supervisor', 'coordinator'], true)) {
-            abort(403, 'Only supervisors or coordinators can publish consultation slots.');
+            abort(403);
         }
 
         $validated = $request->validate([
-            'supervisor_id' => 'nullable|exists:users,id',
-            'slot_date' => 'required|date',
-            'start_time' => 'required',
-            'end_time' => 'required',
+            'supervisor_id' => [
+                Rule::requiredIf($user->role === 'coordinator'),
+                'nullable',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('role', 'supervisor')
+                ),
+            ],
+            'slot_date' => 'required|date|after_or_equal:today',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|after:start_time',
             'room_or_meet_link' => 'required|string|max:200',
         ]);
 
-        $supervisorId = $user->role === 'coordinator' && !empty($validated['supervisor_id'])
+        $supervisorId = $user->role === 'coordinator'
             ? (int) $validated['supervisor_id']
             : (int) $user->id;
-
-        if (strtotime($validated['end_time']) <= strtotime($validated['start_time'])) {
-            return back()->with('error', 'Consultation slot end time must be after its start time.');
-        }
 
         $overlap = ConsultationSlot::where('slot_date', $validated['slot_date'])
             ->where(function ($query) use ($supervisorId, $validated) {
@@ -91,7 +106,7 @@ class ConsultationController extends Controller
     {
         $user = Auth::user();
         if (!$user || $user->role !== 'student') {
-            abort(403, 'Only students can book consultation slots.');
+            abort(403);
         }
 
         $validated = $request->validate([
@@ -104,7 +119,7 @@ class ConsultationController extends Controller
             ->exists();
 
         if (!$isMember) {
-            return back()->with('error', 'You can only book consultation slots for your own project team.');
+            return back()->with('error', 'You can only book consultation slots for your own team.');
         }
 
         return DB::transaction(function () use ($slot, $validated) {
@@ -135,13 +150,125 @@ class ConsultationController extends Controller
         });
     }
 
+    public function storeMinutes(Request $request, ConsultationSlot $slot)
+    {
+        $user = Auth::user();
+        if (!$this->canManageSlot($user, $slot)) {
+            abort(403);
+        }
+        if ($slot->status !== 'booked') {
+            return back()->with('error', 'Minutes can only be recorded for a booked consultation.');
+        }
+
+        $validated = $request->validate([
+            'summary' => 'required|string|max:10000',
+        ]);
+
+        MeetingMinute::updateOrCreate(
+            ['consultation_slot_id' => $slot->id],
+            [
+                'discussion_summary' => $validated['summary'],
+                'recorded_by_id' => $user->id,
+            ]
+        );
+
+        return back()->with('success', 'Meeting minutes saved.');
+    }
+
+    public function storeActionItem(Request $request, ConsultationSlot $slot)
+    {
+        $user = Auth::user();
+        if (!$this->canParticipateInSlot($user, $slot)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'due_date' => 'nullable|date',
+        ]);
+
+        $minute = MeetingMinute::where('consultation_slot_id', $slot->id)->first();
+
+        ActionItem::create([
+            'consultation_slot_id' => $slot->id,
+            'meeting_minute_id' => $minute?->id,
+            'assigned_to_team_id' => $slot->booked_by_team_id,
+            'created_by_id' => $user->id,
+            'title' => $validated['title'],
+            'action_item' => $validated['title'],
+            'due_date' => $validated['due_date'] ?? null,
+            'status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Action item added.');
+    }
+
+    public function updateActionItem(Request $request, ActionItem $actionItem)
+    {
+        $user = Auth::user();
+        if (!$this->canParticipateInSlot($user, $actionItem->consultationSlot)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'due_date' => 'nullable|date',
+        ]);
+
+        $actionItem->update([
+            'title' => $validated['title'],
+            'action_item' => $validated['title'],
+            'due_date' => $validated['due_date'] ?? null,
+        ]);
+
+        return back()->with('success', 'Action item updated.');
+    }
+
+    public function updateActionItemStatus(Request $request, ActionItem $actionItem)
+    {
+        $user = Auth::user();
+        if (!$this->canParticipateInSlot($user, $actionItem->consultationSlot)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:pending,in_progress,resolved',
+        ]);
+
+        $actionItem->update(['status' => $validated['status']]);
+
+        return back()->with('success', 'Action item status updated.');
+    }
+
+    private function canManageSlot(?User $user, ConsultationSlot $slot): bool
+    {
+        return $user !== null && (
+            $user->role === 'coordinator'
+            || ($user->role === 'supervisor' && (int) $slot->supervisor_id === (int) $user->id)
+        );
+    }
+
+    private function canParticipateInSlot(?User $user, ConsultationSlot $slot): bool
+    {
+        if ($user === null || $slot->status !== 'booked') {
+            return false;
+        }
+        if ($this->canManageSlot($user, $slot)) {
+            return true;
+        }
+
+        return $user->role === 'student'
+            && TeamMember::where('team_id', $slot->booked_by_team_id)
+                ->where('student_id', $user->id)
+                ->exists();
+    }
+
     public function cancelBooking(Request $request, ConsultationSlot $slot)
     {
         $user = Auth::user();
-        if (!$user) {
+        if ($user === null) {
             abort(401);
         }
-
         if ($slot->status !== 'booked' || !$slot->booked_by_team_id) {
             return back()->with('error', 'Only currently booked consultation slots can be cancelled.');
         }
@@ -151,10 +278,12 @@ class ConsultationController extends Controller
                 ->where('student_id', $user->id)
                 ->exists();
             if (!$isMember) {
-                return back()->with('error', 'You can only cancel bookings for your own team.');
+                abort(403);
             }
         } elseif ($user->role === 'supervisor' && (int) $slot->supervisor_id !== (int) $user->id) {
-            return back()->with('error', 'You can only cancel bookings on your own consultation slots.');
+            abort(403);
+        } elseif (!in_array($user->role, ['supervisor', 'coordinator'], true)) {
+            abort(403);
         }
 
         $slot->update([

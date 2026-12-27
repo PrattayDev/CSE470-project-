@@ -2,9 +2,9 @@
 
 @section('content')
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900">Feature 7: Consultation Slot Booking</h1>
+    <h1 class="text-2xl font-bold text-slate-900">Feature 8: Meeting Minutes &amp; Action Item Tracker</h1>
     <p class="mt-1 text-sm text-slate-600">
-        Publish conflict-free supervisor slots, book a consultation for your team, or cancel a booking.
+        Publish and book consultation slots, record meeting minutes, and track follow-up action items.
     </p>
 </div>
 
@@ -67,6 +67,12 @@
         <form method="GET" action="{{ route('consultations.index') }}" class="flex flex-wrap gap-2 text-xs">
             <input type="date" name="date" value="{{ $dateFilter }}" aria-label="Filter by date"
                    class="rounded border px-2.5 py-1.5">
+            <select name="team_id" aria-label="Filter by team" class="rounded border bg-white px-2.5 py-1.5">
+                <option value="">All teams</option>
+                @foreach($teams as $team)
+                    <option value="{{ $team->id }}" @selected($teamFilter === (string) $team->id)>{{ $team->group_name }}</option>
+                @endforeach
+            </select>
             <select name="status" aria-label="Filter by status" class="rounded border bg-white px-2.5 py-1.5">
                 <option value="">All statuses</option>
                 @foreach(['available' => 'Available', 'booked' => 'Booked'] as $value => $label)
@@ -123,12 +129,92 @@
             @endif
 
             @if($slot->status === 'booked')
-                <form method="POST" action="{{ route('consultations.slots.cancel', $slot) }}" class="mt-3 flex justify-end border-t pt-3">
-                    @csrf
-                    <button type="submit" class="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">
-                        Cancel booking and reopen slot
-                    </button>
-                </form>
+                <div class="mt-4 border-t pt-4">
+                    <h4 class="mb-2 font-semibold text-slate-800">Meeting Minutes</h4>
+                    @if($slot->meetingMinute)
+                        @php
+                            $meetingSummary = $slot->meetingMinute->summary
+                                ?? $slot->meetingMinute->minutes
+                                ?? $slot->meetingMinute->discussion_summary;
+                        @endphp
+                        <p class="mb-3 whitespace-pre-wrap rounded bg-slate-50 p-3 text-sm text-slate-700">{{ $meetingSummary ?: 'No summary recorded.' }}</p>
+                    @else
+                        <p class="mb-3 text-sm text-slate-500">No meeting minutes recorded yet.</p>
+                    @endif
+
+                    @if(in_array(auth()->user()->role, ['supervisor', 'coordinator'], true)
+                        && (auth()->user()->role === 'coordinator' || (int) $slot->supervisor_id === (int) auth()->id()))
+                        <form method="POST" action="{{ route('consultations.minutes.store', $slot) }}" class="mb-4 flex flex-col gap-2 sm:flex-row">
+                            @csrf
+                            <textarea name="summary" rows="2" required maxlength="10000" placeholder="Discussion summary and decisions"
+                                      class="min-w-0 flex-1 rounded border px-3 py-2 text-sm">{{ $slot->meetingMinute->discussion_summary ?? '' }}</textarea>
+                            <button type="submit" class="self-start rounded bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Save minutes</button>
+                        </form>
+                    @endif
+
+                    <div class="mb-3 flex items-center justify-between">
+                        <h4 class="font-semibold text-slate-800">Action Items</h4>
+                        @if($slot->actionItems->count())
+                            <span class="text-xs text-slate-500">{{ $slot->actionItems->count() }} item(s)</span>
+                        @endif
+                    </div>
+
+                    @php
+                        $canUpdateAction = auth()->user()->role === 'coordinator'
+                            || (auth()->user()->role === 'supervisor' && (int) $slot->supervisor_id === (int) auth()->id())
+                            || (auth()->user()->role === 'student' && $slot->bookedTeam && $slot->bookedTeam->teamMembers->contains('student_id', auth()->id()));
+                        $canAddAction = $canUpdateAction;
+                        $canCancelBooking = auth()->user()->role === 'coordinator'
+                            || (auth()->user()->role === 'supervisor' && (int) $slot->supervisor_id === (int) auth()->id())
+                            || (auth()->user()->role === 'student' && $slot->bookedTeam && $slot->bookedTeam->teamMembers->contains('student_id', auth()->id()));
+                    @endphp
+
+                    @foreach($slot->actionItems as $action)
+                        <div class="mb-2 rounded border bg-slate-50 p-3">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-sm font-medium text-slate-800">{{ $action->title ?? $action->action_item ?? $action->description }}</p>
+                                    @if($action->due_date)
+                                        <p class="mt-1 text-xs text-slate-500">Due: {{ $action->due_date }}</p>
+                                    @endif
+                                </div>
+                                @if($canUpdateAction)
+                                    <form method="POST" action="{{ route('consultations.action-items.status', $action) }}" class="flex items-center gap-2">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="status" aria-label="Action item status" class="rounded border bg-white px-2 py-1 text-xs">
+                                            @foreach(['pending' => 'Pending', 'in_progress' => 'In progress', 'resolved' => 'Resolved'] as $value => $label)
+                                                <option value="{{ $value }}" @selected($action->status === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="rounded border px-2 py-1 text-xs font-semibold text-slate-700">Update</button>
+                                    </form>
+                                @else
+                                    <x-status-badge :status="$action->status" />
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+
+                    @if($canAddAction)
+                        <form method="POST" action="{{ route('consultations.action-items.store', $slot) }}" class="mt-3 flex flex-col gap-2 rounded border border-dashed p-3 sm:flex-row">
+                            @csrf
+                            <input type="text" name="title" required maxlength="255" placeholder="New action item"
+                                   class="min-w-0 flex-1 rounded border px-3 py-2 text-sm">
+                            <input type="date" name="due_date" class="rounded border px-3 py-2 text-sm" aria-label="Due date">
+                            <button type="submit" class="rounded bg-slate-800 px-3 py-2 text-sm font-semibold text-white">Add item</button>
+                        </form>
+                    @endif
+                </div>
+
+                @if($canCancelBooking)
+                    <form method="POST" action="{{ route('consultations.slots.cancel', $slot) }}" class="mt-3 flex justify-end border-t pt-3">
+                        @csrf
+                        <button type="submit" class="rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                            Cancel booking and reopen slot
+                        </button>
+                    </form>
+                @endif
             @endif
         </article>
     @empty
