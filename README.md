@@ -1,49 +1,100 @@
+# UniNexus
+
+## Overview
+
+UniNexus is a web-based Undergraduate Thesis Management System designed to streamline thesis-related activities by connecting students, supervisors, coordinators, and administrators through a centralized platform.
+
+The system provides features for managing thesis workflows, consultation meetings, evaluations, peer contributions, and defense scheduling.
+
+This project was developed incrementally through multiple sprints, with each sprint focusing on implementing and improving specific functionalities.
+
 ---
 
-## Sprint 4 - Feature 11 & Feature 14 Implementation
+# Sprint Contributions
 
-### Feature 11: Peer Evaluation & Contribution Weightage Calculator
+## Sprint 1
 
-**Status: Completed in Sprint 4**
+### Feature 7: Consultation Slot Booking & Meeting Scheduler
 
+**Status: Completed**
 
-Feature 11 introduces a peer evaluation system that allows team members to assess individual contributions and automatically calculate normalized contribution weightage.
-
+Implemented a consultation management system that allows students and supervisors to schedule and manage thesis consultation meetings.
 
 ### Implemented Functionalities:
 
-- Students can evaluate teammates based on contribution criteria.
-- Peer scores can be assigned from 1 to 10.
-- Evaluation criteria include coding contribution, sprint reliability, and documentation quality.
-- Automatic calculation of normalized peer contribution weightage (%).
-- Contribution scores are aggregated to generate fair team member contribution distribution.
-- Evaluation records are maintained for future reference.
+- Supervisors can create and publish available consultation slots.
+- Students can view and book available consultation schedules.
+- Students can provide discussion agendas during booking.
+- Consultation details are displayed with relevant meeting information.
+- Role-based access is maintained for students and supervisors.
+
+---
+
+## Sprint 2
+
+### Feature 8: Meeting Minutes Management
+
+**Status: Completed**
+
+Implemented a structured system for recording and managing consultation outcomes.
+
+### Implemented Functionalities:
+
+- Supervisors can record meeting minutes after consultations.
+- Discussion summaries can be added and maintained.
+- Action items can be created and assigned.
+- Action item deadlines and statuses can be tracked.
+- Consultation history is preserved for future reference.
+
+---
+
+## Sprint 3
+
+### Feature 10: Evaluation & Rubrics
+
+**Status: Completed**
+
+Implemented an evaluation framework to assess thesis progress using customizable rubrics.
+
+### Implemented Functionalities:
+
+- Evaluation criteria can be created and managed.
+- Rubric-based assessments can be defined.
+- Evaluators can assign scores and provide feedback.
+- Evaluation results are calculated based on rubric criteria.
+- Evaluation records are stored for future reference.
+
+---
+
+## Sprint 4
+
+### Feature 11: Peer Evaluation & Contribution Weightage Calculator
+
+**Status: Completed**
+
+Implemented a peer evaluation system to measure individual team member contributions and calculate normalized contribution weightage.
+
+### Implemented Functionalities:
+
+- Team members can evaluate peers based on contribution criteria.
+- Scores can be assigned from 1 to 10.
+- Evaluation categories include coding contribution, sprint reliability, and documentation quality.
+- Normalized contribution weightage (%) is calculated automatically.
+- Individual contribution records are maintained.
 
 ---
 
 ### Feature 14: Defense/Viva Room & Panel Scheduling Engine
 
-**Status: Completed in Sprint 4**
+**Status: Completed**
 
-
-Feature 14 provides an automated scheduling system for managing thesis defense and viva sessions by preventing scheduling conflicts.
-
+Implemented an automated defense scheduling system to manage thesis viva sessions while preventing scheduling conflicts.
 
 ### Implemented Functionalities:
 
-- Scheduling final defense dates and available time windows.
-- Assigning rooms and faculty evaluation panels.
-- Managing external examiner assignments.
-- Detecting room availability conflicts.
-- Detecting faculty panel time-overlap conflicts.
-- Ensuring conflict-free defense scheduling through automated validation.
-
----
-
-# Sprint Summary
-
-- **Feature 7 - Consultation Slot Booking & Meeting Scheduler:** Implemented in Sprint 1.
-- **Feature 8 - Meeting Minutes Management:** Implemented in Sprint 2.
-- **Feature 10 - Evaluation & Rubrics:** Implemented in Sprint 3.
-- **Feature 11 - Peer Evaluation & Contribution Weightage Calculator:** Implemented in Sprint 4.
-- **Feature 14 - Defense/Viva Room & Panel Scheduling Engine:** Implemented in Sprint 4.
+- Defense dates and time windows can be scheduled.
+- Rooms and faculty panels can be assigned.
+- External examiners can be managed.
+- Room availability conflicts are detected.
+- Faculty panel scheduling conflicts are detected.
+- The system validates schedules to ensure conflict-free defense arrangements.
