@@ -1,99 +1,100 @@
-# UniNexus — Assigned Sprint Features
+# UniNexus
 
-UniNexus is a Laravel 10 MVC application scoped here to Features 7, 8, 10, 11, and 14.
+## Overview
 
-## Feature 7
+UniNexus is a web-based Undergraduate Thesis Management System designed to streamline thesis-related activities by connecting students, supervisors, coordinators, and administrators through a centralized platform.
 
-- Supervisors publish consultation slots; coordinators can publish slots for a supervisor.
-- The app rejects overlapping slots for the same supervisor or room/meeting link.
-- Students can book an available slot for a team they belong to. A team cannot book an occupied slot or hold multiple upcoming slots with the same supervisor.
-- Students can cancel their own team's booking; supervisors can cancel bookings on their own slots; coordinators can cancel any booking.
-- Users must sign in, and role middleware restricts slot publishing and booking actions.
+The system provides features for managing thesis workflows, consultation meetings, evaluations, peer contributions, and defense scheduling.
 
-## Feature 8
+This project was developed incrementally through multiple sprints, with each sprint focusing on implementing and improving specific functionalities.
 
-- Supervisors and coordinators can save meeting summaries for booked consultations.
-- Students on the booked team and the slot's supervisor can create and track action items.
-- Action item states are `pending`, `in_progress`, and `resolved`.
+---
 
-## Feature 11
+# Sprint Contributions
 
-- Students can evaluate other students in their team once per teammate.
-- Coding contribution, sprint reliability, and documentation contribution are each rated from 1 to 10.
-- Each teammate's received score is averaged equally across the three criteria, then normalized to a team percentage. Members without submitted ratings show as awaiting evaluations.
-- Only current student teammates may submit evaluations; self-evaluations and duplicate submissions are rejected.
+## Sprint 1
 
-## Feature 14
+### Feature 7: Consultation Slot Booking & Meeting Scheduler
 
-- Coordinators schedule team defenses and select one or more supervisor/coordinator panel members.
-- Each schedule records a room and external examiner name/email.
-- Overlapping room, faculty-panel, and external-examiner assignments are rejected. Back-to-back schedules are allowed.
-- Authenticated users can view the schedule; only coordinators can create one.
+**Status: Completed**
 
-## Feature 10
+Implemented a consultation management system that allows students and supervisors to schedule and manage thesis consultation meetings.
 
-- Supervisors and coordinators can submit and update per-student grades for the official 2 + 3 + 10 rubric.
-- Totals are calculated and stored out of 15; coordinators can finalize and lock a grade.
-- Students can see their own results; faculty can see all recorded evaluations.
+### Implemented Functionalities:
 
-## Shared infrastructure
+- Supervisors can create and publish available consultation slots.
+- Students can view and book available consultation schedules.
+- Students can provide discussion agendas during booking.
+- Consultation details are displayed with relevant meeting information.
+- Role-based access is maintained for students and supervisors.
 
-Authentication and the shared Blade layout are retained. The application data model includes:
+---
 
-- `users`: login identity and role
-- `teams` and `team_members`: team membership and eligibility
-- `consultation_slots`, `meeting_minutes`, and `action_items`: consultations and follow-ups
-- `peer_evaluations`: one evaluation per team/evaluator/evaluatee
-- `defense_schedules` and `defense_schedule_panel_members`: defense appointments and faculty panels
+## Sprint 2
 
-Team formation is not included. The seed data creates one sample student, supervisor, coordinator, team, and membership.
+### Feature 8: Meeting Minutes Management
 
-## Local setup
+**Status: Completed**
 
-1. Install PHP dependencies with `composer install` and configure `.env` for a disposable MySQL database.
-2. Install the stylesheet build dependency and regenerate the CSS when needed:
+Implemented a structured system for recording and managing consultation outcomes.
 
-   ```sh
-   npm install
-   npm run build
-   ```
+### Implemented Functionalities:
 
-3. Generate an application key:
+- Supervisors can record meeting minutes after consultations.
+- Discussion summaries can be added and maintained.
+- Action items can be created and assigned.
+- Action item deadlines and statuses can be tracked.
+- Consultation history is preserved for future reference.
 
-   ```sh
-   php artisan key:generate
-   ```
+---
 
-4. Create the schema and sample accounts:
+## Sprint 3
 
-   ```sh
-   php artisan migrate:fresh --seed
-   ```
+### Feature 10: Evaluation & Rubrics
 
-   `migrate:fresh` drops all tables in the configured database. Use only a new or disposable database.
+**Status: Completed**
 
-5. Start Laravel:
+Implemented an evaluation framework to assess thesis progress using customizable rubrics.
 
-   ```sh
-   php artisan serve
-   ```
+### Implemented Functionalities:
 
-### Seed accounts
+- Evaluation criteria can be created and managed.
+- Rubric-based assessments can be defined.
+- Evaluators can assign scores and provide feedback.
+- Evaluation results are calculated based on rubric criteria.
+- Evaluation records are stored for future reference.
 
-All seed accounts use the password `password123`:
+---
 
-| Role | Email |
-|---|---|
-| Student | `student.f7@uninexus.test` |
-| Supervisor | `supervisor.f7@uninexus.test` |
-| Coordinator | `coordinator.f7@uninexus.test` |
+## Sprint 4
 
-The sample student is a member of the seeded sample team. Seeding is safe to rerun: it creates missing accounts/team membership and resets the demo-account passwords to `password123`.
+### Feature 11: Peer Evaluation & Contribution Weightage Calculator
 
-## Verification
+**Status: Completed**
 
-The automated tests use an in-memory SQLite database and cover the implemented consultation, minutes/action-item, peer-evaluation, and defense-scheduling flows:
+Implemented a peer evaluation system to measure individual team member contributions and calculate normalized contribution weightage.
 
-```sh
-php artisan test
-```
+### Implemented Functionalities:
+
+- Team members can evaluate peers based on contribution criteria.
+- Scores can be assigned from 1 to 10.
+- Evaluation categories include coding contribution, sprint reliability, and documentation quality.
+- Normalized contribution weightage (%) is calculated automatically.
+- Individual contribution records are maintained.
+
+---
+
+### Feature 14: Defense/Viva Room & Panel Scheduling Engine
+
+**Status: Completed**
+
+Implemented an automated defense scheduling system to manage thesis viva sessions while preventing scheduling conflicts.
+
+### Implemented Functionalities:
+
+- Defense dates and time windows can be scheduled.
+- Rooms and faculty panels can be assigned.
+- External examiners can be managed.
+- Room availability conflicts are detected.
+- Faculty panel scheduling conflicts are detected.
+- The system validates schedules to ensure conflict-free defense arrangements.
