@@ -7,10 +7,11 @@ use App\Http\Controllers\DocumentVersionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\ComplianceController;
+use App\Http\Controllers\ScopeDisputeController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 3: Rownak F9, F15, F16 & F17)
+| UniNexus CSE 470 MVC Web Routes (Sprint 4: Rownak F9, F15, F16, F17 & F18)
 |--------------------------------------------------------------------------
 */
 
@@ -49,4 +50,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/compliance', [ComplianceController::class, 'index'])->name('compliance.index');
     Route::post('/compliance', [ComplianceController::class, 'store'])->middleware('role:student')->name('compliance.store');
     Route::post('/compliance/{disclosure}/verify', [ComplianceController::class, 'verify'])->middleware('role:supervisor,coordinator')->name('compliance.verify');
+
+    // Feature 18: Group Dispute & Scope Change Request Module (Rownak - Sprint 4)
+    Route::get('/disputes', [ScopeDisputeController::class, 'index'])->name('disputes.index');
+    Route::post('/disputes', [ScopeDisputeController::class, 'store'])->middleware('role:student')->name('disputes.store');
+    Route::post('/disputes/{scopeChangeRequest}/decide', [ScopeDisputeController::class, 'decide'])->middleware('role:coordinator')->name('disputes.decide');
 });
