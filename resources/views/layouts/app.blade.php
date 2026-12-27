@@ -10,7 +10,7 @@
 <body class="min-h-screen bg-slate-50 text-slate-800 md:flex">
     @php
         $currentUser = auth()->user();
-        $navClass = function (string $routePattern) {
+        $navClass = function (string|array $routePattern) {
             return request()->routeIs($routePattern)
                 ? 'flex items-center space-x-3 px-3 py-2 rounded-lg bg-indigo-600 text-white font-semibold shadow-sm'
                 : 'flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800';
@@ -44,16 +44,11 @@
                 <i class="fa-solid fa-calendar-check w-5 text-amber-400" aria-hidden="true"></i>
                 <span>F7 &amp; F8: Consultations &amp; Minutes</span>
             </a>
-            <a href="{{ route('evaluations.index') }}" class="{{ $navClass('evaluations.*') }}">
+            <a href="{{ $currentUser?->role === 'student' ? route('peer-evaluations.index') : route('evaluations.index') }}"
+               class="{{ $navClass(['evaluations.*', 'peer-evaluations.*']) }}">
                 <i class="fa-solid fa-award w-5 text-amber-400" aria-hidden="true"></i>
-                <span>F10: Rubric &amp; Viva Grades</span>
+                <span>F10 &amp; F11: Grading &amp; Peer Evaluation</span>
             </a>
-            @if($currentUser?->role === 'student')
-                <a href="{{ route('peer-evaluations.index') }}" class="{{ $navClass('peer-evaluations.*') }}">
-                    <i class="fa-solid fa-people-arrows-left-right w-5 text-amber-400" aria-hidden="true"></i>
-                    <span>F11: Peer Evaluation</span>
-                </a>
-            @endif
             <a href="{{ route('defenses.index') }}" class="{{ $navClass('defenses.*') }}">
                 <i class="fa-solid fa-chalkboard-user w-5 text-amber-400" aria-hidden="true"></i>
                 <span>F14: Defense Scheduler</span>
