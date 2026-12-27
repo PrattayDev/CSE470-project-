@@ -18,4 +18,24 @@ class User extends Authenticatable
     ];
 
     protected $hidden = ['password'];
+
+    public function peerEvaluationsSubmitted()
+    {
+        return $this->hasMany(PeerEvaluation::class, 'evaluator_id');
+    }
+
+    public function peerEvaluationsReceived()
+    {
+        return $this->hasMany(PeerEvaluation::class, 'evaluatee_id');
+    }
+
+    public function defensePanelSchedules()
+    {
+        return $this->belongsToMany(
+            DefenseSchedule::class,
+            'defense_schedule_panel_members',
+            'faculty_user_id',
+            'defense_schedule_id'
+        );
+    }
 }

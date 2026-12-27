@@ -34,9 +34,7 @@ class ConsultationSlotBookingTest extends TestCase
         $this->actingAs($this->createUser('student'))
             ->get(route('consultations.index'))
             ->assertOk()
-            ->assertSee('Feature 7: Consultation Slot Booking')
-            ->assertDontSee('Meeting Minutes')
-            ->assertDontSee('Feature 8');
+            ->assertSee('Feature 8: Meeting Minutes & Action Item Tracker');
     }
 
     public function test_supervisors_and_coordinators_can_publish_conflict_free_slots(): void
@@ -170,7 +168,7 @@ class ConsultationSlotBookingTest extends TestCase
             'team_id' => $team->id,
             'student_id' => $student->id,
         ]);
-        $this->assertFalse(Schema::hasTable('meeting_minutes'));
+        $this->assertTrue(Schema::hasTable('meeting_minutes'));
         $this->assertFalse(Schema::hasTable('system_notifications'));
         $this->assertFalse(Schema::hasTable('proposals'));
     }
