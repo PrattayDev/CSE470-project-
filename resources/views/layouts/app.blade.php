@@ -69,7 +69,7 @@
             @endif
 
             @if(\Illuminate\Support\Facades\Route::has('sprints.index'))
-            <div class="pt-3 pb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Siddique (M4) • Sprint 1–3</div>
+            <div class="pt-3 pb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Siddique (M4) • Sprint 1–4</div>
             <a href="{{ route('sprints.index') }}" class="{{ $navClass('sprints.*') }}">
                 <i class="fa-solid fa-list-check w-5 text-amber-400"></i>
                 <span>F5 &amp; F6: Sprint &amp; Attainment</span>
@@ -80,6 +80,13 @@
             <a href="{{ route('inventory.index') }}" class="{{ $navClass('inventory.*') }}">
                 <i class="fa-solid fa-microchip w-5 text-amber-400"></i>
                 <span>F12 &amp; F13: Lab Inventory &amp; Fines</span>
+            </a>
+            @endif
+
+            @if(\Illuminate\Support\Facades\Route::has('clearance.index'))
+            <a href="{{ route('clearance.index') }}" class="{{ $navClass('clearance.*') }}">
+                <i class="fa-solid fa-certificate w-5 text-amber-400"></i>
+                <span>F19: Clearance Certificate</span>
             </a>
             @endif
         </nav>

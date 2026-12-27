@@ -11,6 +11,7 @@
 --   • Feature 9 (Rownak): Document Version Control & SRS/Report Submission Portal
 --   • Feature 12 (Siddique): Hardware & Lab Equipment Inventory Management
 --   • Feature 13 (Siddique): Lab Resource Requisition & Return Penalty Workflow
+--   • Feature 19 (Siddique): Automated Certificate & Clearance Sheet Generator
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `uninexus_cse470` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -188,6 +189,22 @@ CREATE TABLE IF NOT EXISTS `equipment_requisitions` (
     FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`equipment_id`) REFERENCES `lab_equipments`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`requested_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
+);
+
+-- ----------------------------------------------------------------------------
+-- 7. CLEARANCE CERTIFICATES (Feature 19)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `clearance_certificates` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `team_id` BIGINT UNSIGNED NOT NULL,
+    `certificate_serial` VARCHAR(60) UNIQUE NOT NULL,
+    `lab_dues_cleared` BOOLEAN DEFAULT TRUE,
+    `final_code_submitted` BOOLEAN DEFAULT TRUE,
+    `srs_approved` BOOLEAN DEFAULT TRUE,
+    `issued_by` BIGINT UNSIGNED NOT NULL,
+    `issued_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`issued_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 
 -- ============================================================================

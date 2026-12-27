@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClearanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileSkillController;
 use App\Http\Controllers\TeamFormationController;
@@ -11,7 +12,7 @@ use App\Http\Controllers\SprintController;
 
 /*
 |--------------------------------------------------------------------------
-| UniNexus CSE 470 MVC Web Routes (Sprint 1–3: Auth + F1, F2, F9, F5, F6, F12 & F13)
+| UniNexus CSE 470 MVC Web Routes (Sprint 1–4: Auth + F1, F2, F9, F5, F6, F12, F13 & F19)
 |--------------------------------------------------------------------------
 */
 
@@ -61,4 +62,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/inventory/requisition/{requisition}/approve', [LabInventoryController::class, 'approveRequisition'])->middleware('role:lab_admin,coordinator')->name('inventory.requisition.approve');
     Route::post('/inventory/requisition/{requisition}/return', [LabInventoryController::class, 'returnEquipment'])->middleware('role:lab_admin,coordinator')->name('inventory.requisition.return');
     Route::post('/inventory/requisition/{requisition}/pay-fine', [LabInventoryController::class, 'payFine'])->middleware('role:lab_admin,coordinator')->name('inventory.requisition.pay');
+
+    // Feature 19: Automated Certificate & Clearance Sheet Generator (Siddique - Sprint 4)
+    Route::get('/clearance', [ClearanceController::class, 'index'])->name('clearance.index');
+    Route::post('/clearance/generate', [ClearanceController::class, 'generate'])->middleware('role:lab_admin,supervisor,coordinator')->name('clearance.generate');
+    Route::get('/clearance/{certificate}/print', [ClearanceController::class, 'printView'])->name('clearance.print');
 });

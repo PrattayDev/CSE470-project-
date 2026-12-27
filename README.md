@@ -1,19 +1,18 @@
-# UniNexus — Sprint 3: Features 12 & 13 (Md. Siddique Bishwas — ID: `22301762`)
+# UniNexus — Sprint 4: Feature 19 (Md. Siddique Bishwas — ID: `22301762`)
 
-UniNexus is a Laravel 10 MVC application. This branch (`siddique-sprint3`) builds on Siddique's Sprint 1 & 2 features (**F5 & F6**) and implements **Feature 12** and **Feature 13** for Sprint 3:
+UniNexus is a Laravel 10 MVC application. This branch (`siddique-sprint4`) builds on Siddique's Sprint 1–3 features (**F5, F6, F12 & F13**) and implements **Feature 19** for Sprint 4:
 
-## 🚀 Sprint 3 Implemented Features
-- **Feature 12: Hardware & Lab Equipment Inventory Management** (`LabInventoryController`, `LabEquipment` Model, `resources/views/inventory/index.blade.php`)
-  - Maintains the university laboratory hardware catalog (`asset_code`, `equipment_name`, `category`, `total_quantity`, `available_quantity`, `daily_late_fine_bdt`, `condition_status`).
-  - Restricts equipment creation and stock/condition updates strictly to `lab_admin` and `coordinator` roles with quantity bound validation (`available_quantity <= total_quantity`).
-- **Feature 13: Lab Resource Requisition & Return Penalty Workflow** (`LabInventoryController`, `PenaltyCalculationService`, `EquipmentRequisition` Model)
-  - Allows students to request available lab equipment only for their own project team.
-  - Uses row-level `DB::transaction` + `lockForUpdate()` when Lab Admins approve/issue equipment (decrementing stock) and process returns (incrementing stock back with single-return protection).
-  - Automatically computes overdue return fines via `PenaltyCalculationService::computeLateFine()` (`late_days × daily_late_fine_bdt × quantity`) and supports fine settlement (`payFine`).
+## 🚀 Sprint 4 Implemented Feature
+- **Feature 19: Automated Certificate & Clearance Sheet Generator** (`ClearanceController`, `ClearanceCertificate` Model, `PenaltyCalculationService::verifyTeamClearanceEligibility`, `resources/views/clearance/index.blade.php`, `resources/views/clearance/print.blade.php`)
+  - Automatically verifies all 3 clearance eligibility gates before issuance: 0 unreturned lab equipment items, 0.00 BDT outstanding fines, and an approved SRS document.
+  - Blocks ineligible teams and restricts certificate generation to `lab_admin`, `coordinator`, and the team's assigned `supervisor`.
+  - Issues a unique serial (`BRACU-CSE470-YYYY-GRP{id}-...`), marks the team status as `cleared`, and provides a printable certificate sheet accessible only to authorized team members, team supervisor, lab admin, and coordinator.
 
-## ✅ Previous Sprint 1 & 2 Features Retained
+## ✅ Previous Sprint 1–3 Features Retained
 - **Feature 5:** Milestone & Weekly Sprint Planning Module (`SprintController`, `Sprint` & `SprintTask` Models)
 - **Feature 6:** Sprint Attainment & Progress Review Workflow (`SprintController::updateTaskStatus`, `SprintController::submitAttainment`)
+- **Feature 12:** Hardware & Lab Equipment Inventory Management (`LabInventoryController`, `LabEquipment` Model)
+- **Feature 13:** Lab Resource Requisition & Return Penalty Workflow (`LabInventoryController`, `PenaltyCalculationService`, `EquipmentRequisition` Model)
 
 ## Shared Infrastructure Retained
 Authentication (`AuthController`), Dashboard (`DashboardController`), MySQL Schema (`database/uninexus_mysql_dump.sql`), and Migrations (`database/migrations/2026_10_15_000001_create_uninexus_all_tables.php`).

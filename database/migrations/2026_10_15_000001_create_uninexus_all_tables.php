@@ -144,10 +144,23 @@ return new class extends Migration
             $table->enum('status', ['requested', 'approved', 'issued', 'returned', 'overdue'])->default('requested');
             $table->timestamps();
         });
+
+        // 7. Clearance Certificates (Feature 19 - Siddique Sprint 4)
+        Schema::create('clearance_certificates', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
+            $table->string('certificate_serial', 60)->unique();
+            $table->boolean('lab_dues_cleared')->default(true);
+            $table->boolean('final_code_submitted')->default(true);
+            $table->boolean('srs_approved')->default(true);
+            $table->foreignId('issued_by')->constrained('users')->cascadeOnDelete();
+            $table->timestamp('issued_at')->useCurrent();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('clearance_certificates');
         Schema::dropIfExists('equipment_requisitions');
         Schema::dropIfExists('lab_equipments');
         Schema::dropIfExists('sprint_tasks');
