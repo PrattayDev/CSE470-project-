@@ -2,9 +2,9 @@
 
 @section('content')
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900">Feature 8: Meeting Minutes &amp; Action Item Tracker</h1>
-    <p class="mt-1 text-sm text-slate-600">
-        Publish and book consultation slots, record meeting minutes, and track follow-up action items.
+    <h2 class="mb-1 text-2xl font-bold">Features 7 &amp; 8: Consultation Slot Booking &amp; Meeting Minutes Tracker</h2>
+    <p class="mb-6 text-sm text-slate-500">
+        Publish and book consultation slots, then use Feature 8: Meeting Minutes &amp; Action Item Tracker to record follow-ups.
     </p>
 </div>
 

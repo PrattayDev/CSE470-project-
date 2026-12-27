@@ -2,97 +2,99 @@
 
 @section('content')
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900">Feature 10: CSE470 Rubric Evaluation</h1>
-    <p class="mt-1 text-sm text-slate-600">
-        Official 15-mark rubric: SRS &amp; Sprint Process (2) + MVC Implementation Quality (3) + Individual Viva (10).
+    <h2 class="mb-1 text-2xl font-bold">Feature 10: CSE470 Rubric Viva Grading (15 Marks)</h2>
+    <p class="mb-6 text-sm text-slate-500">
+        Official Section 15 marking rubric: SRS &amp; Sprint (2) + MVC Implementation (3) + Individual Viva (10) = 15 marks.
     </p>
 </div>
 
 @if(in_array(auth()->user()->role, ['supervisor', 'coordinator'], true))
     <section class="mb-6 rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-lg font-semibold">Submit or update an evaluation</h2>
-        <form method="POST" action="{{ route('evaluations.rubric.store') }}" class="grid gap-4 sm:grid-cols-2">
+        <h3 class="mb-3 font-bold">Faculty Rubric &amp; Viva Grading</h3>
+        <form method="POST" action="{{ route('evaluations.rubric.store') }}" class="space-y-3 text-sm">
             @csrf
-            <label class="text-sm font-medium text-slate-700">
-                Team
-                <select name="team_id" required class="mt-1 w-full rounded border bg-white px-3 py-2">
-                    <option value="">Choose a team</option>
-                    @foreach($teams as $team)
-                        <option value="{{ $team->id }}" @selected(old('team_id') == $team->id)>{{ $team->group_name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-slate-700">
-                Student
-                <select name="student_id" required class="mt-1 w-full rounded border bg-white px-3 py-2">
-                    <option value="">Choose a student</option>
-                    @foreach($students as $student)
-                        <option value="{{ $student->id }}" @selected(old('student_id') == $student->id)>
-                            {{ $student->name }} ({{ $student->student_or_faculty_id }})
-                        </option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-slate-700">
-                SRS &amp; Sprint Process (0–2)
-                <input type="number" name="srs_and_sprint_marks" min="0" max="2" step="0.01" required
-                       value="{{ old('srs_and_sprint_marks') }}" class="mt-1 w-full rounded border px-3 py-2">
-            </label>
-            <label class="text-sm font-medium text-slate-700">
-                MVC Implementation Quality (0–3)
-                <input type="number" name="mvc_implementation_marks" min="0" max="3" step="0.01" required
-                       value="{{ old('mvc_implementation_marks') }}" class="mt-1 w-full rounded border px-3 py-2">
-            </label>
-            <label class="text-sm font-medium text-slate-700">
-                Individual Viva (0–10)
-                <input type="number" name="individual_viva_marks" min="0" max="10" step="0.01" required
-                       value="{{ old('individual_viva_marks') }}" class="mt-1 w-full rounded border px-3 py-2">
-            </label>
-            <label class="text-sm font-medium text-slate-700">
-                Viva remarks
-                <textarea name="viva_remarks" rows="2" maxlength="10000" class="mt-1 w-full rounded border px-3 py-2">{{ old('viva_remarks') }}</textarea>
-            </label>
-            <button type="submit" class="rounded bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 sm:col-span-2">
-                Calculate and save grade
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Select Team</label>
+                    <select name="team_id" required class="w-full rounded border bg-white px-3 py-1.5">
+                        <option value="">Choose a team</option>
+                        @foreach($teams as $team)
+                            <option value="{{ $team->id }}" @selected(old('team_id') == $team->id)>{{ $team->group_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-medium text-slate-600">Select Student</label>
+                    <select name="student_id" required class="w-full rounded border bg-white px-3 py-1.5">
+                        <option value="">Choose a student</option>
+                        @foreach($students as $student)
+                            <option value="{{ $student->id }}" @selected(old('student_id') == $student->id)>
+                                {{ $student->name }} ({{ $student->student_or_faculty_id }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                    <label class="mb-1 block text-xs font-medium">SRS &amp; Sprint (Max 2)</label>
+                    <input type="number" name="srs_and_sprint_marks" min="0" max="2" step="0.25" required
+                           value="{{ old('srs_and_sprint_marks', '2.00') }}" class="w-full rounded border px-2 py-1.5">
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-medium">MVC &amp; Quality (Max 3)</label>
+                    <input type="number" name="mvc_implementation_marks" min="0" max="3" step="0.25" required
+                           value="{{ old('mvc_implementation_marks', '2.75') }}" class="w-full rounded border px-2 py-1.5">
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-medium">Viva Q&amp;A (Max 10)</label>
+                    <input type="number" name="individual_viva_marks" min="0" max="10" step="0.5" required
+                           value="{{ old('individual_viva_marks', '9.00') }}" class="w-full rounded border px-2 py-1.5">
+                </div>
+            </div>
+            <label class="block text-xs font-medium text-slate-600">Viva remarks</label>
+            <textarea name="viva_remarks" rows="2" maxlength="10000" class="w-full rounded border px-3 py-1.5">{{ old('viva_remarks') }}</textarea>
+            <button type="submit" class="w-full rounded bg-indigo-600 py-2 font-semibold text-white hover:bg-indigo-700">
+                Compute &amp; Save 15-Mark Grade
             </button>
         </form>
     </section>
 @endif
 
-<section class="rounded-xl border bg-white p-5 shadow-sm">
-    <h2 class="mb-4 text-lg font-semibold">Evaluation results</h2>
+<section class="rounded-xl border bg-white p-6 shadow-sm">
+    <h3 class="mb-3 font-bold">Student Rubric Grades &amp; Viva Results</h3>
     @if($rubrics->isEmpty())
-        <p class="text-sm text-slate-600">No rubric evaluations are available yet.</p>
+        <p class="text-sm text-slate-500">No rubric evaluations are available yet.</p>
     @else
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[52rem] text-left text-sm">
-                <thead>
-                    <tr class="border-b text-slate-500">
-                        <th class="pb-2 font-medium">Student</th>
-                        <th class="pb-2 font-medium">Team</th>
-                        <th class="pb-2 font-medium">SRS &amp; Sprint / 2</th>
-                        <th class="pb-2 font-medium">MVC / 3</th>
-                        <th class="pb-2 font-medium">Viva / 10</th>
-                        <th class="pb-2 font-medium">Total / 15</th>
-                        <th class="pb-2 font-medium">Status</th>
+            <table class="w-full min-w-[52rem] border text-left text-sm">
+                <thead class="bg-slate-100">
+                    <tr>
+                        <th class="p-2.5">Student</th>
+                        <th class="p-2.5">Team</th>
+                        <th class="p-2.5">SRS + Sprint (2)</th>
+                        <th class="p-2.5">MVC Quality (3)</th>
+                        <th class="p-2.5">Viva (10)</th>
+                        <th class="p-2.5">Total (15)</th>
+                        <th class="p-2.5">Status</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y">
                     @foreach($rubrics as $rubric)
-                        <tr class="border-b last:border-0">
-                            <td class="py-3">{{ $rubric->student->name }}</td>
-                            <td class="py-3">{{ $rubric->team->group_name }}</td>
-                            <td class="py-3">{{ number_format($rubric->srs_and_sprint_marks, 2) }}</td>
-                            <td class="py-3">{{ number_format($rubric->mvc_implementation_marks, 2) }}</td>
-                            <td class="py-3">{{ number_format($rubric->individual_viva_marks, 2) }}</td>
-                            <td class="py-3 font-semibold">{{ number_format($rubric->total_marks, 2) }} / 15.00</td>
-                            <td class="py-3">
+                        <tr>
+                            <td class="p-2.5 font-semibold">{{ $rubric->student->name }}</td>
+                            <td class="p-2.5">{{ $rubric->team->group_name }}</td>
+                            <td class="p-2.5">{{ number_format($rubric->srs_and_sprint_marks, 2) }}</td>
+                            <td class="p-2.5">{{ number_format($rubric->mvc_implementation_marks, 2) }}</td>
+                            <td class="p-2.5">{{ number_format($rubric->individual_viva_marks, 2) }}</td>
+                            <td class="p-2.5 font-bold text-indigo-700">{{ number_format($rubric->total_marks, 2) }} / 15.00</td>
+                            <td class="p-2.5">
                                 @if($rubric->is_finalized)
-                                    <span class="font-semibold text-emerald-700">Finalized</span>
+                                    <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">Locked</span>
                                 @elseif(auth()->user()->role === 'coordinator')
-                                    <form method="POST" action="{{ route('evaluations.rubric.finalize', $rubric) }}">
+                                    <form method="POST" action="{{ route('evaluations.rubric.finalize', $rubric) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="rounded border px-2 py-1 text-xs font-semibold">Finalize</button>
+                                        <button type="submit" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-white">Finalize &amp; Lock</button>
                                     </form>
                                 @else
                                     <span class="text-slate-500">Editable</span>
@@ -100,10 +102,8 @@
                             </td>
                         </tr>
                         @if($rubric->viva_remarks)
-                            <tr class="border-b bg-slate-50 last:border-0">
-                                <td colspan="7" class="px-3 py-2 text-xs text-slate-600">
-                                    Remarks: {{ $rubric->viva_remarks }}
-                                </td>
+                            <tr>
+                                <td colspan="7" class="bg-slate-50 px-3 py-2 text-xs text-slate-600">Remarks: {{ $rubric->viva_remarks }}</td>
                             </tr>
                         @endif
                     @endforeach
