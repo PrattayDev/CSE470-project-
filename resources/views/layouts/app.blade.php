@@ -46,7 +46,7 @@
             </a>
 
             @if(\Illuminate\Support\Facades\Route::has('profiles.index'))
-            <div class="pt-3 pb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Prattay (M1) • Sprint 1</div>
+            <div class="pt-3 pb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Prattay (M1) • Sprint 1–4</div>
             <a href="{{ route('profiles.index') }}" class="{{ $navClass('profiles.*') }}">
                 <i class="fa-solid fa-id-card w-5 text-emerald-400"></i>
                 <span>F1: Profile & Skill Matrix</span>
@@ -57,6 +57,25 @@
             <a href="{{ route('teams.index') }}" class="{{ $navClass('teams.*') }}">
                 <i class="fa-solid fa-users-gear w-5 text-emerald-400"></i>
                 <span>F2: Smart Team Finder</span>
+            </a>
+            @endif
+
+            @if(\Illuminate\Support\Facades\Route::has('proposals.index'))
+            <a href="{{ route('proposals.index') }}" class="{{ $navClass('proposals.*') }}">
+                <i class="fa-solid fa-file-shield w-5 text-emerald-400"></i>
+                <span>F3 & F4: Bidding & Similarity</span>
+            </a>
+            @endif
+
+            @if(\Illuminate\Support\Facades\Route::has('analytics.index'))
+            <a href="{{ route('analytics.index') }}" class="{{ $navClass('analytics.*') }} justify-between">
+                <span class="flex items-center space-x-3">
+                    <i class="fa-solid fa-chart-pie w-5 text-emerald-400"></i>
+                    <span>F20: Cohort Analytics</span>
+                </span>
+                @if($userRole !== 'coordinator')
+                    <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Coord</span>
+                @endif
             </a>
             @endif
 
