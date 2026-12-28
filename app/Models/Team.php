@@ -40,4 +40,14 @@ class Team extends Model
     {
         return $this->hasMany(DocumentSubmission::class, 'team_id');
     }
+
+    public function sprints()
+    {
+        return $this->hasMany(Sprint::class, 'team_id');
+    }
+
+    public function requisitions()
+    {
+        return $this->hasMany(EquipmentRequisition::class, 'team_id');
+    }
 }
