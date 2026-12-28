@@ -35,15 +35,15 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `teams` (
     `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `group_name` VARCHAR(100) NOT NULL,
-    `section` VARCHAR(20) NOT NULL,
-    `leader_id` BIGINT UNSIGNED NOT NULL,
+    `section` VARCHAR(20) NOT NULL DEFAULT '09',
+    `leader_id` BIGINT UNSIGNED NULL,
     `supervisor_id` BIGINT UNSIGNED NULL,
     `status` ENUM('forming', 'locked', 'supervised', 'cleared') DEFAULT 'forming',
     `preferred_stack` VARCHAR(120) DEFAULT 'Laravel MVC + MySQL',
     `domain_interest` VARCHAR(150) NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (`leader_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`leader_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,
     FOREIGN KEY (`supervisor_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
 );
 
@@ -149,19 +149,34 @@ CREATE TABLE IF NOT EXISTS `consultation_slots` (
 
 CREATE TABLE IF NOT EXISTS `meeting_minutes` (
     `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `slot_id` BIGINT UNSIGNED NOT NULL,
-    `team_id` BIGINT UNSIGNED NOT NULL,
-    `discussion_summary` TEXT NOT NULL,
-    `action_items` TEXT NOT NULL,
-    `action_status` ENUM('pending', 'in_progress', 'resolved') DEFAULT 'pending',
-    `assigned_to` BIGINT UNSIGNED NULL,
-    `due_date` DATE NULL,
-    `recorded_by` BIGINT UNSIGNED NOT NULL,
+    `consultation_slot_id` BIGINT UNSIGNED UNIQUE NOT NULL,
+    `recorded_by_id` BIGINT UNSIGNED NULL,
+    `summary` TEXT NULL,
+    `minutes` TEXT NULL,
+    `discussion_summary` TEXT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (`slot_id`) REFERENCES `consultation_slots`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`recorded_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`consultation_slot_id`) REFERENCES `consultation_slots`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`recorded_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS `action_items` (
+    `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `consultation_slot_id` BIGINT UNSIGNED NOT NULL,
+    `meeting_minute_id` BIGINT UNSIGNED NULL,
+    `assigned_to_team_id` BIGINT UNSIGNED NULL,
+    `created_by_id` BIGINT UNSIGNED NULL,
+    `title` VARCHAR(255) NULL,
+    `action_item` TEXT NULL,
+    `description` TEXT NULL,
+    `due_date` DATE NULL,
+    `status` ENUM('pending', 'in_progress', 'resolved') DEFAULT 'pending',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (`consultation_slot_id`) REFERENCES `consultation_slots`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`meeting_minute_id`) REFERENCES `meeting_minutes`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`assigned_to_team_id`) REFERENCES `teams`(`id`) ON DELETE SET NULL,
+    FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
 );
 
 -- ----------------------------------------------------------------------------
@@ -199,6 +214,7 @@ CREATE TABLE IF NOT EXISTS `rubric_evaluations` (
     `is_finalized` BOOLEAN DEFAULT FALSE,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_rubric_team_student` (`team_id`, `student_id`),
     FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`student_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`evaluated_by`) REFERENCES `users`(`id`) ON DELETE CASCADE
@@ -207,17 +223,17 @@ CREATE TABLE IF NOT EXISTS `rubric_evaluations` (
 CREATE TABLE IF NOT EXISTS `peer_evaluations` (
     `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `team_id` BIGINT UNSIGNED NOT NULL,
-    `evaluator_student_id` BIGINT UNSIGNED NOT NULL,
-    `evaluatee_student_id` BIGINT UNSIGNED NOT NULL,
-    `coding_contribution_score` INT NOT NULL COMMENT '1 to 10',
-    `sprint_reliability_score` INT NOT NULL COMMENT '1 to 10',
-    `documentation_score` INT NOT NULL COMMENT '1 to 10',
-    `justification` TEXT NOT NULL,
+    `evaluator_id` BIGINT UNSIGNED NOT NULL,
+    `evaluatee_id` BIGINT UNSIGNED NOT NULL,
+    `coding_contribution` TINYINT UNSIGNED NOT NULL COMMENT '1 to 10',
+    `sprint_reliability` TINYINT UNSIGNED NOT NULL COMMENT '1 to 10',
+    `documentation_contribution` TINYINT UNSIGNED NOT NULL COMMENT '1 to 10',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY `uq_peer_eval` (`team_id`, `evaluator_id`, `evaluatee_id`),
     FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`evaluator_student_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`evaluatee_student_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`evaluator_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`evaluatee_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 
 -- ----------------------------------------------------------------------------
@@ -266,14 +282,22 @@ CREATE TABLE IF NOT EXISTS `defense_schedules` (
     `defense_date` DATE NOT NULL,
     `start_time` TIME NOT NULL,
     `end_time` TIME NOT NULL,
-    `room_number` VARCHAR(60) NOT NULL,
-    `panel_chair_id` BIGINT UNSIGNED NOT NULL,
+    `room` VARCHAR(120) NOT NULL,
     `external_examiner_name` VARCHAR(120) NOT NULL,
-    `status` ENUM('scheduled', 'completed', 'rescheduled', 'cancelled') DEFAULT 'scheduled',
+    `external_examiner_email` VARCHAR(150) NOT NULL,
+    `created_by_id` BIGINT UNSIGNED NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`panel_chair_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS `defense_schedule_panel_members` (
+    `defense_schedule_id` BIGINT UNSIGNED NOT NULL,
+    `faculty_user_id` BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (`defense_schedule_id`, `faculty_user_id`),
+    FOREIGN KEY (`defense_schedule_id`) REFERENCES `defense_schedules`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`faculty_user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 );
 
 -- ----------------------------------------------------------------------------

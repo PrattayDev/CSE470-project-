@@ -31,8 +31,8 @@ return new class extends Migration
         Schema::create('teams', function (Blueprint $table) {
             $table->id();
             $table->string('group_name', 100);
-            $table->string('section', 20);
-            $table->foreignId('leader_id')->constrained('users')->cascadeOnDelete();
+            $table->string('section', 20)->default('09');
+            $table->foreignId('leader_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('supervisor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->enum('status', ['forming', 'locked', 'supervised', 'cleared'])->default('forming');
             $table->string('preferred_stack', 120)->default('Laravel MVC + MySQL');
@@ -104,7 +104,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 5. Consultations & Minutes (Feature 7: Slot Booking & Feature 8: Meeting Minutes Tracker)
+        // 5. Consultations (Feature 7: Slot Booking; Feature 8/10/11/14 tables created by dedicated migrations)
         Schema::create('consultation_slots', function (Blueprint $table) {
             $table->id();
             $table->foreignId('supervisor_id')->constrained('users')->cascadeOnDelete();
@@ -115,17 +115,6 @@ return new class extends Migration
             $table->string('room_or_meet_link', 200);
             $table->string('agenda', 255)->nullable();
             $table->enum('status', ['available', 'booked', 'completed', 'cancelled'])->default('available');
-            $table->timestamps();
-        });
-
-        Schema::create('meeting_minutes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('slot_id')->constrained('consultation_slots')->cascadeOnDelete();
-            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
-            $table->text('discussion_summary');
-            $table->text('action_items');
-            $table->enum('action_status', ['pending', 'in_progress', 'resolved'])->default('pending');
-            $table->foreignId('recorded_by')->constrained('users')->cascadeOnDelete();
             $table->timestamps();
         });
 
@@ -143,33 +132,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 7. Rubric & Peer Evaluations (Feature 10 & Feature 11)
-        Schema::create('rubric_evaluations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
-            $table->foreignId('student_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('evaluated_by')->constrained('users')->cascadeOnDelete();
-            $table->decimal('srs_and_sprint_marks', 4, 2)->default(0.00);
-            $table->decimal('mvc_implementation_marks', 4, 2)->default(0.00);
-            $table->decimal('individual_viva_marks', 4, 2)->default(0.00);
-            $table->decimal('total_marks', 5, 2)->default(0.00);
-            $table->text('viva_remarks')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('peer_evaluations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
-            $table->foreignId('evaluator_student_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('evaluatee_student_id')->constrained('users')->cascadeOnDelete();
-            $table->integer('coding_contribution_score');
-            $table->integer('sprint_reliability_score');
-            $table->integer('documentation_score');
-            $table->text('justification');
-            $table->timestamps();
-        });
-
-        // 8. Lab Inventory & Requisitions (Feature 12 & Feature 13)
+        // 7. Lab Inventory & Requisitions (Feature 12 & Feature 13)
         Schema::create('lab_equipments', function (Blueprint $table) {
             $table->id();
             $table->string('asset_code', 50)->unique();
@@ -179,6 +142,7 @@ return new class extends Migration
             $table->integer('available_quantity')->default(1);
             $table->decimal('daily_late_fine_bdt', 8, 2)->default(50.00);
             $table->enum('condition_status', ['excellent', 'good', 'maintenance', 'damaged'])->default('excellent');
+            $table->text('condition_notes')->nullable();
             $table->timestamps();
         });
 
@@ -192,25 +156,13 @@ return new class extends Migration
             $table->date('due_date');
             $table->date('returned_date')->nullable();
             $table->decimal('calculated_fine_bdt', 8, 2)->default(0.00);
+            $table->decimal('fine_paid_amount', 8, 2)->default(0.00);
+            $table->timestamp('fine_paid_at')->nullable();
             $table->enum('status', ['requested', 'approved', 'issued', 'returned', 'overdue'])->default('requested');
             $table->timestamps();
         });
 
-        // 9. Defense Schedule (Feature 14)
-        Schema::create('defense_schedules', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
-            $table->date('defense_date');
-            $table->time('start_time');
-            $table->time('end_time');
-            $table->string('room_number', 60);
-            $table->foreignId('panel_chair_id')->constrained('users')->cascadeOnDelete();
-            $table->string('external_examiner_name', 120);
-            $table->enum('status', ['scheduled', 'completed', 'rescheduled'])->default('scheduled');
-            $table->timestamps();
-        });
-
-        // 10. Notifications, Archive, AI-Compliance, Disputes & Clearance (Features 15, 16, 17, 18, 19)
+        // 8. Notifications, Archive, AI-Compliance, Disputes & Clearance (Features 15, 16, 17, 18, 19)
         Schema::create('system_notifications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -254,7 +206,7 @@ return new class extends Migration
             $table->text('current_scope_detail');
             $table->text('proposed_change_detail');
             $table->text('reason_justification');
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->enum('status', ['pending', 'under_review', 'approved', 'rejected'])->default('pending');
             $table->text('coordinator_decision_note')->nullable();
             $table->timestamps();
         });
@@ -278,13 +230,9 @@ return new class extends Migration
         Schema::dropIfExists('compliance_disclosures');
         Schema::dropIfExists('project_archives');
         Schema::dropIfExists('system_notifications');
-        Schema::dropIfExists('defense_schedules');
         Schema::dropIfExists('equipment_requisitions');
         Schema::dropIfExists('lab_equipments');
-        Schema::dropIfExists('peer_evaluations');
-        Schema::dropIfExists('rubric_evaluations');
         Schema::dropIfExists('document_submissions');
-        Schema::dropIfExists('meeting_minutes');
         Schema::dropIfExists('consultation_slots');
         Schema::dropIfExists('sprint_tasks');
         Schema::dropIfExists('sprints');

@@ -65,7 +65,7 @@ class MeetingMinutesAndActionItemsTest extends TestCase
             ->assertForbidden();
         $this->actingAs($outsider)
             ->post(route('consultations.minutes.store', $slot), ['summary' => 'Unauthorized minutes'])
-            ->assertRedirect(route('consultations.index'))
+            ->assertRedirect(route('dashboard'))
             ->assertSessionHas('error');
         $this->actingAs($student)
             ->patch(route('consultations.action-items.status', $actionItem), ['status' => 'in_progress'])

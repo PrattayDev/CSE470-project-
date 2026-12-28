@@ -54,6 +54,26 @@ class User extends Authenticatable
         return $membership ? $membership->team : null;
     }
 
+    public function peerEvaluationsSubmitted()
+    {
+        return $this->hasMany(PeerEvaluation::class, 'evaluator_id');
+    }
+
+    public function peerEvaluationsReceived()
+    {
+        return $this->hasMany(PeerEvaluation::class, 'evaluatee_id');
+    }
+
+    public function defensePanelSchedules()
+    {
+        return $this->belongsToMany(
+            DefenseSchedule::class,
+            'defense_schedule_panel_members',
+            'faculty_user_id',
+            'defense_schedule_id'
+        );
+    }
+
     /**
      * Calculate remaining supervision quota slots by counting both assigned supervised teams
      * and pending/revision_required/approved proposal bids targeting this supervisor.

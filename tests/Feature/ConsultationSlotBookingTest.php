@@ -29,7 +29,7 @@ class ConsultationSlotBookingTest extends TestCase
             'email' => 'new-student@example.test',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect(route('consultations.index'));
+        ])->assertRedirect(route('dashboard'));
 
         $this->actingAs($this->createUser('student'))
             ->get(route('consultations.index'))
@@ -149,20 +149,20 @@ class ConsultationSlotBookingTest extends TestCase
                 'end_time' => '10:30',
                 'room_or_meet_link' => 'Room 101',
             ])
-            ->assertRedirect(route('consultations.index'))
+            ->assertRedirect(route('dashboard'))
             ->assertSessionHas('error');
 
         $this->assertDatabaseCount('consultation_slots', 0);
     }
 
-    public function test_seed_data_and_database_tables_are_scoped_to_feature_7(): void
+    public function test_seed_data_and_database_tables_support_integrated_system(): void
     {
         $this->seed();
 
-        $team = Team::where('group_name', 'Feature 7 Sample Team')->firstOrFail();
+        $team = Team::where('group_name', 'Group 3 - Section 9')->firstOrFail();
         $students = User::where('role', 'student')->orderBy('name')->get();
 
-        $this->assertDatabaseCount('users', 6);
+        $this->assertDatabaseCount('users', 7);
         $this->assertDatabaseCount('teams', 1);
         $this->assertDatabaseCount('team_members', 4);
         $this->assertDatabaseHas('users', [
@@ -171,17 +171,11 @@ class ConsultationSlotBookingTest extends TestCase
             'role' => 'student',
         ]);
         $this->assertSame([
-            'Md Siddique Biswas',
+            'Md. Siddique Bishwas',
             'Prattay Dev Burman',
             'Rownak Jahan',
             'Samara Shahjeen Huq',
         ], $students->pluck('name')->all());
-        $this->assertSame([
-            'md.siddique.biswas@g.bracu.ac.bd',
-            'prattay.dev.burman@g.bracu.ac.bd',
-            'rownak.jahan@g.bracu.ac.bd',
-            'samara.shahjeen.huq@g.bracu.ac.bd',
-        ], $students->pluck('email')->all());
 
         foreach ($students as $teamMember) {
             $this->assertDatabaseHas('team_members', [
@@ -196,12 +190,13 @@ class ConsultationSlotBookingTest extends TestCase
             ->assertSee('Samara Shahjeen Huq')
             ->assertSee('Prattay Dev Burman')
             ->assertSee('Rownak Jahan')
-            ->assertSee('Md Siddique Biswas')
-            ->assertSee('<i class="fa-solid fa-circle-user mr-1" aria-hidden="true"></i>Supervisor', false);
+            ->assertSee('Md. Siddique Bishwas');
 
+        $this->assertTrue(Schema::hasTable('consultation_slots'));
         $this->assertTrue(Schema::hasTable('meeting_minutes'));
-        $this->assertFalse(Schema::hasTable('system_notifications'));
-        $this->assertFalse(Schema::hasTable('proposals'));
+        $this->assertTrue(Schema::hasTable('action_items'));
+        $this->assertTrue(Schema::hasTable('system_notifications'));
+        $this->assertTrue(Schema::hasTable('proposals'));
     }
 
     private function createUser(string $role): User

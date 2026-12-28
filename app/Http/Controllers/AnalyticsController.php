@@ -61,13 +61,19 @@ class AnalyticsController extends Controller
             ->when($sectionFilter !== '', fn ($q) => $q->whereIn('team_id', $filteredTeamIds))
             ->get();
 
+        $sections = Team::whereNotNull('section')
+            ->where('section', '!=', '')
+            ->distinct()
+            ->orderBy('section')
+            ->pluck('section');
+
         $loanStatusCounts = [
-            'requested' => EquipmentRequisition::where('status', 'requested')->count(),
-            'issued' => EquipmentRequisition::where('status', 'issued')->count(),
-            'returned' => EquipmentRequisition::where('status', 'returned')->count(),
-            'overdue' => EquipmentRequisition::where('status', 'overdue')->count(),
+            'requested' => EquipmentRequisition::where('status', 'requested')->when($sectionFilter !== '', fn ($q) => $q->whereIn('team_id', $filteredTeamIds))->count(),
+            'issued' => EquipmentRequisition::where('status', 'issued')->when($sectionFilter !== '', fn ($q) => $q->whereIn('team_id', $filteredTeamIds))->count(),
+            'returned' => EquipmentRequisition::where('status', 'returned')->when($sectionFilter !== '', fn ($q) => $q->whereIn('team_id', $filteredTeamIds))->count(),
+            'overdue' => EquipmentRequisition::where('status', 'overdue')->when($sectionFilter !== '', fn ($q) => $q->whereIn('team_id', $filteredTeamIds))->count(),
         ];
 
-        return view('analytics.index', compact('metrics', 'sprints', 'proposals', 'sectionFilter', 'loanStatusCounts'));
+        return view('analytics.index', compact('metrics', 'sprints', 'proposals', 'sectionFilter', 'sections', 'loanStatusCounts'));
     }
 }

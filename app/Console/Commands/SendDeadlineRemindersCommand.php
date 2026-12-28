@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\MeetingMinute;
+use App\Models\ActionItem;
 use App\Models\Sprint;
 use App\Models\SystemNotification;
 use App\Models\TeamMember;
@@ -58,17 +58,18 @@ class SendDeadlineRemindersCommand extends Command
         }
 
         // 2. Overdue Consultation Action Items (F8 -> F15)
-        $overdueMinutes = MeetingMinute::where('action_status', '!=', 'resolved')
+        $overdueItems = ActionItem::where('status', '!=', 'resolved')
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<', $today)
             ->get();
 
-        foreach ($overdueMinutes as $minute) {
-            $targetUserIds = $minute->assigned_to
-                ? [$minute->assigned_to]
-                : TeamMember::where('team_id', $minute->team_id)->pluck('student_id')->toArray();
+        foreach ($overdueItems as $item) {
+            $targetUserIds = $item->assigned_to_team_id
+                ? TeamMember::where('team_id', $item->assigned_to_team_id)->pluck('student_id')->toArray()
+                : ($item->created_by_id ? [$item->created_by_id] : []);
 
-            $title = "Overdue Action Item #{$minute->id} (Due {$minute->due_date})";
+            $label = $item->title ?: $item->action_item ?: $item->description ?: "Item #{$item->id}";
+            $title = "Overdue Action Item #{$item->id} (Due {$item->due_date})";
 
             foreach ($targetUserIds as $uid) {
                 $exists = SystemNotification::where('user_id', $uid)
@@ -79,7 +80,7 @@ class SendDeadlineRemindersCommand extends Command
                     SystemNotification::create([
                         'user_id' => $uid,
                         'title' => $title,
-                        'message' => "Consultation follow-up item '{$minute->action_items}' passed its due date ({$minute->due_date}). Please update its status in Feature 8.",
+                        'message' => "Consultation follow-up item '{$label}' passed its due date ({$item->due_date}). Please update its status in Feature 8.",
                         'type' => 'deadline',
                         'is_read' => false,
                     ]);

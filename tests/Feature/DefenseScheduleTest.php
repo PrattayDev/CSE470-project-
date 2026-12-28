@@ -91,7 +91,7 @@ class DefenseScheduleTest extends TestCase
 
         $this->actingAs($supervisor)
             ->post(route('defenses.store'), $this->scheduleInput($team, [$supervisor]))
-            ->assertRedirect(route('consultations.index'));
+            ->assertRedirect(route('dashboard'));
         $this->actingAs($this->createUser('coordinator'))
             ->post(route('defenses.store'), $this->scheduleInput($team, [$student]))
             ->assertSessionHasErrors('panel_member_ids.0');

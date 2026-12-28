@@ -14,7 +14,7 @@
                     <span>F4 Pre-Submission Similarity Check</span>
                     <span class="text-sm">{{ $simPreview['similarity_score'] }}% ({{ strtoupper($simPreview['risk_band'] ?? 'low') }})</span>
                 </div>
-                <div class="mt-1">Closest Match: <strong>{{ $simPreview['matched_title'] }}</strong></div>
+                <div class="mt-1">Closest Match: <strong>{{ $simPreview['matched_archive_title'] ?? $simPreview['matched_title'] ?? 'None' }}</strong></div>
                 @if(!empty($simPreview['shared_words']))
                     <div class="mt-1">Overlapping Keywords: <span class="font-mono">{{ implode(', ', $simPreview['shared_words']) }}</span></div>
                 @endif
@@ -23,8 +23,8 @@
                         <div class="font-semibold">Top 3 Archive / Cohort Matches:</div>
                         @foreach($simPreview['top_matches'] as $tm)
                             <div class="flex justify-between">
-                                <span class="truncate pr-2">• {{ $tm['title'] }} ({{ $tm['source'] }})</span>
-                                <span class="font-bold">{{ $tm['score'] }}%</span>
+                                <span class="truncate pr-2">• {{ $tm['title'] }}</span>
+                                <span class="font-bold">{{ $tm['similarity_score'] ?? $tm['score'] ?? 0 }}%</span>
                             </div>
                         @endforeach
                     </div>

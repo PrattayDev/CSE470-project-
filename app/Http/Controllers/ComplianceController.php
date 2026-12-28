@@ -84,11 +84,29 @@ class ComplianceController extends Controller
     private function auditDisclosureAgainstComposer(ComplianceDisclosure $d, array $installedPackages): array
     {
         $declaredRaw = strtolower((string) $d->third_party_packages);
+        $declaredItems = array_values(array_filter(array_map('trim', preg_split('/[,;\n]+/', (string) $d->third_party_packages) ?: [])));
         $matchedComposerPackages = [];
+        $unmatchedPackages = [];
+
         foreach ($installedPackages as $pkg) {
             $shortName = explode('/', strtolower($pkg))[1] ?? strtolower($pkg);
             if (str_contains($declaredRaw, strtolower($pkg)) || str_contains($declaredRaw, $shortName)) {
                 $matchedComposerPackages[] = $pkg;
+            }
+        }
+
+        foreach ($declaredItems as $item) {
+            $lowerItem = strtolower($item);
+            $matched = false;
+            foreach ($installedPackages as $pkg) {
+                $shortName = explode('/', strtolower($pkg))[1] ?? strtolower($pkg);
+                if (str_contains($lowerItem, strtolower($pkg)) || str_contains($lowerItem, $shortName) || str_contains($lowerItem, 'laravel')) {
+                    $matched = true;
+                    break;
+                }
+            }
+            if (!$matched) {
+                $unmatchedPackages[] = $item;
             }
         }
 
@@ -106,6 +124,7 @@ class ComplianceController extends Controller
 
         return [
             'matched_composer_packages' => $matchedComposerPackages,
+            'unmatched_packages' => $unmatchedPackages,
             'has_adequate_explanation' => $hasAdequateExplanation,
             'compliance_audit_score' => $auditScore,
         ];
