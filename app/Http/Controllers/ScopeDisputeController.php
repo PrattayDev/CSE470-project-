@@ -93,6 +93,16 @@ class ScopeDisputeController extends Controller
             'coordinator_decision_note' => 'required|string|max:1000',
         ]);
 
+        if ($validated['status'] === 'approved' && $scopeChangeRequest->request_type === 'feature_change') {
+            $current = Proposal::where('team_id', $scopeChangeRequest->team_id)->latest('id')->first();
+            $matches = collect($current?->proposed_features ?? [])->contains(
+                fn ($feat) => stripos((string) $feat, trim($scopeChangeRequest->current_scope_detail)) !== false
+            );
+            if ($current && !$matches) {
+                return back()->with('error', 'Not approved: the current scope text does not match any feature in the proposal.');
+            }
+        }
+
         $scopeChangeRequest->update($validated);
 
         // Feature 18 (Defend): When approved, automatically apply the scope/stack change or notify team members
@@ -101,18 +111,11 @@ class ScopeDisputeController extends Controller
 
             if ($scopeChangeRequest->request_type === 'feature_change' && $proposal) {
                 $features = is_array($proposal->proposed_features) ? $proposal->proposed_features : [];
-                $replaced = false;
                 foreach ($features as $idx => $feat) {
                     if (stripos((string) $feat, trim($scopeChangeRequest->current_scope_detail)) !== false) {
                         $features[$idx] = $scopeChangeRequest->proposed_change_detail;
-                        $replaced = true;
                         break;
                     }
-                }
-                if (!$replaced && !empty($features)) {
-                    $features[count($features) - 1] = $scopeChangeRequest->proposed_change_detail;
-                } elseif (empty($features)) {
-                    $features[] = $scopeChangeRequest->proposed_change_detail;
                 }
                 $proposal->update(['proposed_features' => $features]);
             } elseif ($scopeChangeRequest->request_type === 'stack_adjustment') {

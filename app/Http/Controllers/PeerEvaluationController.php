@@ -72,6 +72,9 @@ class PeerEvaluationController extends Controller
             }
         }
 
+        // Students only see the scores they gave; the totals above still use every evaluation
+        $evaluations = $evaluations->where('evaluator_id', $user->id)->values();
+
         return view('peer-evaluations.index', compact(
             'teams',
             'selectedTeam',

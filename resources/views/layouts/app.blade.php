@@ -11,9 +11,7 @@
     @php
         $currentUser = auth()->user();
         $userRole = $currentUser?->role ?? 'guest';
-        $unreadNotificationCount = $currentUser
-            ? \App\Models\SystemNotification::where('user_id', $currentUser->id)->where('is_read', false)->count()
-            : 0;
+        $unreadNotificationCount = $unreadNotificationCount ?? 0;
         $navClass = function (string $routePattern) {
             return request()->routeIs($routePattern)
                 ? 'flex items-center space-x-3 px-3 py-2 rounded-lg bg-indigo-600 text-white font-semibold shadow-sm'

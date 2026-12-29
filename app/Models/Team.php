@@ -21,6 +21,12 @@ class Team extends Model
         return $this->belongsTo(User::class, 'supervisor_id');
     }
 
+    public function canBeManagedBy(User $user): bool
+    {
+        return $user->role === 'coordinator'
+            || ($user->role === 'supervisor' && (int) $this->supervisor_id === (int) $user->id);
+    }
+
     public function members()
     {
         return $this->hasMany(TeamMember::class, 'team_id');

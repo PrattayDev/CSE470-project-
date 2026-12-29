@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Sprint;
 use App\Models\SystemNotification;
+use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -93,7 +95,14 @@ class NotificationController extends Controller
 
     private function dispatchAutomatedSprintDeadlineReminders(User $user): void
     {
-        $upcomingSprints = Sprint::whereIn('status', ['planned', 'in_progress'])
+        $teamIds = match ($user->role) {
+            'student' => TeamMember::where('student_id', $user->id)->pluck('team_id'),
+            'supervisor' => Team::where('supervisor_id', $user->id)->pluck('id'),
+            default => collect(),
+        };
+
+        $upcomingSprints = Sprint::whereIn('team_id', $teamIds)
+            ->whereIn('status', ['planned', 'in_progress'])
             ->whereDate('end_date', '>=', Carbon::today()->toDateString())
             ->whereDate('end_date', '<=', Carbon::today()->addDays(14)->toDateString())
             ->get();

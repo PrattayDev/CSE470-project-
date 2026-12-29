@@ -60,6 +60,26 @@ class SprintFourClearanceTest extends TestCase
             'faculty_review_status' => 'approved',
         ]);
 
+        DocumentSubmission::create([
+            'team_id' => $team->id,
+            'submitted_by' => $student->id,
+            'document_type' => 'Final_Report',
+            'version_tag' => 'v1.0',
+            'file_path_or_drive_url' => 'https://docs.google.com/document/d/final-test',
+            'changelog_notes' => 'Approved final report',
+            'faculty_review_status' => 'approved',
+        ]);
+        foreach (range(1, 4) as $n) {
+            \App\Models\Sprint::create([
+                'team_id' => $team->id,
+                'sprint_number' => $n,
+                'sprint_goal' => "Sprint {$n}",
+                'start_date' => '2026-11-01',
+                'end_date' => '2026-11-08',
+                'status' => 'reviewed',
+            ]);
+        }
+
         // Student cannot generate clearance certificate
         $this->actingAs($student)
             ->post('/clearance/generate', ['team_id' => $team->id])

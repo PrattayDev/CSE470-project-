@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\EquipmentRequisition;
 use App\Models\DocumentSubmission;
+use App\Models\Sprint;
 use Carbon\Carbon;
 
 /**
@@ -42,14 +43,27 @@ class PenaltyCalculationService
             ->where('faculty_review_status', 'approved')
             ->exists();
 
-        // Require all 3 conditions: 0 unreturned items, 0 unpaid fines, and an approved SRS document
-        $eligible = ($unreturnedItems === 0) && ($unpaidFines <= 0.0) && $approvedSrs;
+        $finalReport = DocumentSubmission::where('team_id', $teamId)
+            ->where('document_type', 'Final_Report')
+            ->where('faculty_review_status', 'approved')
+            ->exists();
+
+        $reviewedSprints = Sprint::where('team_id', $teamId)
+            ->whereBetween('sprint_number', [1, 4])
+            ->where('status', 'reviewed')
+            ->distinct()
+            ->count('sprint_number');
+
+        $eligible = $unreturnedItems === 0 && $unpaidFines <= 0.0
+            && $approvedSrs && $finalReport && $reviewedSprints === 4;
 
         return [
             'is_eligible' => $eligible,
             'unreturned_equipment_count' => $unreturnedItems,
             'outstanding_fine_bdt' => number_format($unpaidFines, 2, '.', ''),
             'srs_approved' => $approvedSrs,
+            'final_report_approved' => $finalReport,
+            'reviewed_sprints' => $reviewedSprints,
         ];
     }
 }

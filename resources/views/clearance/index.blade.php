@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('content')
 <h2 class="text-2xl font-bold mb-1">Feature 19: Automated Certificate & Lab Clearance Sheet Generator</h2>
-<p class="text-sm text-slate-500 mb-6">Automatically verifies 0 unreturned lab equipment, 0 unpaid fines, and an approved SRS document before issuing printable clearance certificates.</p>
+<p class="text-sm text-slate-500 mb-6">Automatically verifies 0 unreturned lab equipment, 0 unpaid fines, approved SRS & Final Report, and Sprints 1–4 reviewed before issuing printable clearance certificates.</p>
 
-<div class="bg-white p-6 rounded-xl shadow-sm border mb-6">
+<div class="bg-white p-6 rounded-xl shadow-sm border mb-6 overflow-x-auto">
     <h3 class="font-bold mb-4">Team Clearance Eligibility Matrix</h3>
     <table class="w-full text-left text-sm border">
         <thead class="bg-slate-100">
@@ -12,6 +12,8 @@
                 <th class="p-3">Unreturned Lab Items</th>
                 <th class="p-3">Unpaid Fines</th>
                 <th class="p-3">SRS Approval</th>
+                <th class="p-3">Final Report</th>
+                <th class="p-3">Sprints 1–4</th>
                 <th class="p-3">Eligibility</th>
                 <th class="p-3">Action</th>
             </tr>
@@ -29,6 +31,18 @@
                         @else
                             <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">PENDING</span>
                         @endif
+                    </td>
+                    <td class="p-3">
+                        @if($el['final_report_approved'] ?? false)
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">APPROVED</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">PENDING</span>
+                        @endif
+                    </td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded {{ ($el['reviewed_sprints'] ?? 0) === 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }} text-xs font-bold">
+                            {{ $el['reviewed_sprints'] ?? 0 }} / 4 Reviewed
+                        </span>
                     </td>
                     <td class="p-3">
                         @if($el['is_eligible'])

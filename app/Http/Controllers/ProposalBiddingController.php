@@ -125,11 +125,11 @@ class ProposalBiddingController extends Controller
 
         // 3. Prevent duplicate active bids from the same team
         $hasActiveProposal = Proposal::where('team_id', $teamId)
-            ->whereIn('status', ['pending', 'revision_required', 'approved'])
+            ->whereIn('status', ['pending', 'approved'])
             ->exists();
 
         if ($hasActiveProposal) {
-            return back()->with('error', 'Your team already has a pending, revision-required, or approved proposal bid.')->withInput();
+            return back()->with('error', 'Your team already has a pending or approved proposal bid.')->withInput();
         }
 
         $featuresList = array_values(array_filter(array_map('trim', explode("\n", $validated['features_multiline']))));
@@ -161,12 +161,17 @@ class ProposalBiddingController extends Controller
             Proposal::where('supervisor_id', $supervisor->id)->lockForUpdate()->get();
             Team::where('supervisor_id', $supervisor->id)->lockForUpdate()->get();
 
-            if ($supervisor->remainingSupervisorSlots() <= 0) {
+            // A proposal sent back for revision is updated in place; it already holds a slot with its supervisor
+            $revision = Proposal::where('team_id', $teamId)->where('status', 'revision_required')->latest('id')->first();
+            $keepsSlot = $revision && (int) $revision->supervisor_id === (int) $supervisor->id;
+
+            if (!$keepsSlot && $supervisor->remainingSupervisorSlots() <= 0) {
                 $errorMessage = 'Selected Supervisor has reached maximum group quota (including pending bids).';
                 return;
             }
 
-            $proposal = Proposal::create([
+            $proposal = $revision ?? new Proposal();
+            $proposal->fill([
                 'team_id' => $teamId,
                 'supervisor_id' => $supervisor->id,
                 'title' => $validated['title'],
@@ -176,7 +181,7 @@ class ProposalBiddingController extends Controller
                 'similarity_score' => $similarityResult['similarity_score'],
                 'matched_archive_title' => $similarityResult['matched_archive_title'],
                 'status' => 'pending',
-            ]);
+            ])->save();
 
             SystemNotification::create([
                 'user_id' => $supervisor->id,
@@ -230,12 +235,19 @@ class ProposalBiddingController extends Controller
                 }
             }
 
+            $wasApproved = $proposal->status === 'approved';
             $proposal->update($validated);
 
             if ($validated['status'] === 'approved') {
                 $proposal->team()->update([
                     'supervisor_id' => $proposal->supervisor_id,
                     'status' => 'supervised',
+                ]);
+            } elseif ($wasApproved && $proposal->team && $proposal->team->status === 'supervised') {
+                // Approval withdrawn: release the team from this supervisor
+                $proposal->team->update([
+                    'supervisor_id' => null,
+                    'status' => $proposal->team->members()->count() >= 4 ? 'locked' : 'forming',
                 ]);
             }
         });

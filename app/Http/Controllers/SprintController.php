@@ -67,6 +67,10 @@ class SprintController extends Controller
             }
         }
 
+        if ($user->role === 'supervisor' && !Team::findOrFail($validated['team_id'])->canBeManagedBy($user)) {
+            return back()->with('error', 'Access denied: You can only manage sprints of teams you supervise.');
+        }
+
         $duplicate = Sprint::where('team_id', $validated['team_id'])
             ->where('sprint_number', $validated['sprint_number'])
             ->exists();
@@ -112,6 +116,10 @@ class SprintController extends Controller
             }
         }
 
+        if ($user->role === 'supervisor' && !Team::findOrFail($sprint->team_id)->canBeManagedBy($user)) {
+            return back()->with('error', 'Access denied: You can only manage sprints of teams you supervise.');
+        }
+
         $assigneeInTeam = TeamMember::where('team_id', $sprint->team_id)
             ->where('student_id', $validated['assigned_to'])
             ->exists();
@@ -152,6 +160,10 @@ class SprintController extends Controller
             }
         }
 
+        if ($user->role === 'supervisor' && !Team::findOrFail($sprint->team_id)->canBeManagedBy($user)) {
+            return back()->with('error', 'Access denied: You can only manage sprints of teams you supervise.');
+        }
+
         $task->update([
             'status' => $validated['status'],
             'git_commit_hash' => $validated['git_commit_hash'] ?? $task->git_commit_hash,
@@ -176,6 +188,14 @@ class SprintController extends Controller
             if (!$isMember) {
                 return back()->with('error', 'Feature 6 Rejected: You can only submit attainment reports for your own team.');
             }
+        }
+
+        if ($user->role === 'supervisor' && !Team::findOrFail($sprint->team_id)->canBeManagedBy($user)) {
+            return back()->with('error', 'Access denied: You can only manage sprints of teams you supervise.');
+        }
+
+        if ($user->role === 'student' && $sprint->status === 'reviewed') {
+            return back()->with('error', 'Feature 6 Rejected: A reviewed sprint can no longer be changed by students.');
         }
 
         $validated = $request->validate([

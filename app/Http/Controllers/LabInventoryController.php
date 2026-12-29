@@ -23,6 +23,10 @@ class LabInventoryController extends Controller
 
     public function index()
     {
+        EquipmentRequisition::where('status', 'issued')
+            ->whereDate('due_date', '<', now()->toDateString())
+            ->update(['status' => 'overdue']);
+
         $equipments = LabEquipment::orderBy('category')->get();
         $requisitions = EquipmentRequisition::with(['team', 'equipment', 'requester'])->latest()->get();
         $teams = Team::all();
@@ -186,7 +190,11 @@ class LabInventoryController extends Controller
             return back()->with('error', 'No outstanding fine exists on this requisition.');
         }
 
-        $requisition->update(['calculated_fine_bdt' => 0.00]);
+        $requisition->update([
+            'fine_paid_amount' => $requisition->calculated_fine_bdt,
+            'fine_paid_at' => now(),
+            'calculated_fine_bdt' => 0.00, // remaining balance
+        ]);
 
         return back()->with('success', 'Feature 13: Overdue lab fine settled and cleared.');
     }

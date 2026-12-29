@@ -46,6 +46,10 @@ class EvaluationController extends Controller
             'viva_remarks' => 'nullable|string|max:10000',
         ]);
 
+        if (!Team::findOrFail($validated['team_id'])->canBeManagedBy($user)) {
+            return back()->with('error', 'Access denied: You can only grade teams you supervise.');
+        }
+
         $student = User::findOrFail($validated['student_id']);
         if ($student->role !== 'student') {
             return back()->with('error', 'Rubric grades can only be recorded for student accounts.');

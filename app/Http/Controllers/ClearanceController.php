@@ -76,7 +76,7 @@ class ClearanceController extends Controller
 
         $check = $this->penaltyService->verifyTeamClearanceEligibility((int) $validated['team_id']);
         if (!$check['is_eligible']) {
-            return back()->with('error', 'Clearance Blocked: Team must have 0 unreturned lab items, 0 BDT unpaid fines, and an approved SRS document!');
+            return back()->with('error', 'Clearance Blocked: Team must have 0 unreturned lab items, 0 BDT unpaid fines, an approved SRS, an approved Final Report, and Sprints 1-4 reviewed!');
         }
 
         $serial = 'BRACU-CSE470-' . date('Y') . '-GRP' . $validated['team_id'] . '-' . strtoupper(substr(md5(uniqid()), 0, 5));
@@ -86,7 +86,7 @@ class ClearanceController extends Controller
             [
                 'certificate_serial' => $serial,
                 'lab_dues_cleared' => $check['unreturned_equipment_count'] === 0 && $check['outstanding_fine_bdt'] <= 0.0,
-                'final_code_submitted' => true,
+                'final_code_submitted' => $check['final_report_approved'],
                 'srs_approved' => $check['srs_approved'],
                 'issued_by' => $user->id,
                 'issued_at' => now(),

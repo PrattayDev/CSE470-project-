@@ -129,6 +129,11 @@ class ConsultationController extends Controller
                 return back()->with('error', 'This consultation slot has already been booked.');
             }
 
+            $startsAt = \Carbon\Carbon::parse($lockedSlot->slot_date . ' ' . $lockedSlot->start_time);
+            if ($startsAt->isPast()) {
+                return back()->with('error', 'This consultation slot has already started or passed.');
+            }
+
             $existingUpcomingWithSupervisor = ConsultationSlot::where('supervisor_id', $lockedSlot->supervisor_id)
                 ->where('booked_by_team_id', $validated['booked_by_team_id'])
                 ->where('status', 'booked')
@@ -285,6 +290,13 @@ class ConsultationController extends Controller
         } elseif (!in_array($user->role, ['supervisor', 'coordinator'], true)) {
             abort(403);
         }
+
+        if ($slot->meetingMinute()->exists()) {
+            return back()->with('error', 'Minutes are already recorded, so this consultation can no longer be cancelled.');
+        }
+
+        // Do not hand the old team's action items to the next team that books this slot
+        $slot->actionItems()->delete();
 
         $slot->update([
             'booked_by_team_id' => null,

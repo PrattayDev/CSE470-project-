@@ -20,7 +20,7 @@ class RubricEvaluationTest extends TestCase
     {
         $supervisor = $this->createUser('supervisor');
         $student = $this->createUser('student');
-        $team = Team::create(['group_name' => 'Rubric Team']);
+        $team = Team::create(['group_name' => 'Rubric Team', 'supervisor_id' => $supervisor->id]);
         TeamMember::create(['team_id' => $team->id, 'student_id' => $student->id]);
 
         $this->actingAs($supervisor)
@@ -57,7 +57,7 @@ class RubricEvaluationTest extends TestCase
         $supervisor = $this->createUser('supervisor');
         $coordinator = $this->createUser('coordinator');
         $student = $this->createUser('student');
-        $team = Team::create(['group_name' => 'Finalized Rubric Team']);
+        $team = Team::create(['group_name' => 'Finalized Rubric Team', 'supervisor_id' => $supervisor->id]);
         TeamMember::create(['team_id' => $team->id, 'student_id' => $student->id]);
         $this->actingAs($supervisor)
             ->post(route('evaluations.rubric.store'), $this->gradeInput($team, $student))
@@ -81,8 +81,8 @@ class RubricEvaluationTest extends TestCase
     {
         $supervisor = $this->createUser('supervisor');
         $student = $this->createUser('student');
-        $team = Team::create(['group_name' => 'First Rubric Team']);
-        $otherTeam = Team::create(['group_name' => 'Other Rubric Team']);
+        $team = Team::create(['group_name' => 'First Rubric Team', 'supervisor_id' => $supervisor->id]);
+        $otherTeam = Team::create(['group_name' => 'Other Rubric Team', 'supervisor_id' => $supervisor->id]);
         TeamMember::create(['team_id' => $team->id, 'student_id' => $student->id]);
 
         $this->actingAs($supervisor)

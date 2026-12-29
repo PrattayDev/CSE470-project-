@@ -101,7 +101,7 @@
                     @if($slot->bookedTeam)
                         <p class="mt-1 text-sm font-medium text-indigo-700">
                             Booked by {{ $slot->bookedTeam->group_name }}
-                            @if($slot->agenda) · Agenda: {{ $slot->agenda }} @endif
+                            @if($slot->agenda && (auth()->user()->role !== 'student' || $teams->contains('id', $slot->booked_by_team_id))) · Agenda: {{ $slot->agenda }} @endif
                         </p>
                     @endif
                 </div>
@@ -128,7 +128,14 @@
                 </form>
             @endif
 
-            @if($slot->status === 'booked')
+            @php
+                $canUpdateAction = auth()->user()->role === 'coordinator'
+                    || (auth()->user()->role === 'supervisor' && (int) $slot->supervisor_id === (int) auth()->id())
+                    || (auth()->user()->role === 'student' && $slot->bookedTeam && $slot->bookedTeam->teamMembers->contains('student_id', auth()->id()));
+                $canAddAction = $canUpdateAction;
+                $canCancelBooking = $canUpdateAction;
+            @endphp
+            @if($slot->status === 'booked' && $canUpdateAction)
                 <div class="mt-4 border-t pt-4">
                     <h4 class="mb-2 font-semibold text-slate-800">Meeting Minutes</h4>
                     @if($slot->meetingMinute)
@@ -158,16 +165,6 @@
                             <span class="text-xs text-slate-500">{{ $slot->actionItems->count() }} item(s)</span>
                         @endif
                     </div>
-
-                    @php
-                        $canUpdateAction = auth()->user()->role === 'coordinator'
-                            || (auth()->user()->role === 'supervisor' && (int) $slot->supervisor_id === (int) auth()->id())
-                            || (auth()->user()->role === 'student' && $slot->bookedTeam && $slot->bookedTeam->teamMembers->contains('student_id', auth()->id()));
-                        $canAddAction = $canUpdateAction;
-                        $canCancelBooking = auth()->user()->role === 'coordinator'
-                            || (auth()->user()->role === 'supervisor' && (int) $slot->supervisor_id === (int) auth()->id())
-                            || (auth()->user()->role === 'student' && $slot->bookedTeam && $slot->bookedTeam->teamMembers->contains('student_id', auth()->id()));
-                    @endphp
 
                     @foreach($slot->actionItems as $action)
                         <div class="mb-2 rounded border bg-slate-50 p-3">
