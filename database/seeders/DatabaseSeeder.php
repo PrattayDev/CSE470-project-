@@ -134,13 +134,65 @@ class DatabaseSeeder extends Seeder
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
+            // CodeX Team students (Sprint 4 multi-team evaluation & defense conflict testing)
+            [
+                'id' => 8,
+                'student_or_faculty_id' => 'CX-STUDENT-01',
+                'name' => 'Arafat Hossain',
+                'email' => 'arafat.hossain@g.bracu.ac.bd',
+                'password' => $password,
+                'role' => 'student',
+                'department' => 'CSE',
+                'section' => '09',
+                'cgpa' => 3.55,
+                'skills' => json_encode(['Laravel', 'PHP', 'MySQL']),
+                'research_interests' => 'Web Engineering',
+                'max_group_quota' => 0,
+                'github_username' => 'arafat-hossain',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'id' => 9,
+                'student_or_faculty_id' => 'CX-STUDENT-02',
+                'name' => 'Nusrat Jahan',
+                'email' => 'nusrat.jahan@g.bracu.ac.bd',
+                'password' => $password,
+                'role' => 'student',
+                'department' => 'CSE',
+                'section' => '09',
+                'cgpa' => 3.65,
+                'skills' => json_encode(['Blade UI', 'Tailwind', 'MySQL']),
+                'research_interests' => 'UI/UX & Software Systems',
+                'max_group_quota' => 0,
+                'github_username' => 'nusrat-jahan',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'id' => 10,
+                'student_or_faculty_id' => 'CX-STUDENT-03',
+                'name' => 'Tanvir Ahmed',
+                'email' => 'tanvir.ahmed@g.bracu.ac.bd',
+                'password' => $password,
+                'role' => 'student',
+                'department' => 'CSE',
+                'section' => '09',
+                'cgpa' => 3.50,
+                'skills' => json_encode(['PHP', 'Testing', 'REST API']),
+                'research_interests' => 'Distributed Systems',
+                'max_group_quota' => 0,
+                'github_username' => 'tanvir-ahmed',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
         ];
 
         foreach ($users as $u) {
             DB::table('users')->updateOrInsert(['email' => $u['email']], $u);
         }
 
-        // Seed Team (Group 3 - Section 9)
+        // Seed Team 1 (Group 3 - Section 9) & Team 2 (CodeX Team for multi-team & defense conflict testing)
         DB::table('teams')->updateOrInsert(
             ['id' => 1],
             [
@@ -156,11 +208,29 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        DB::table('teams')->updateOrInsert(
+            ['id' => 2],
+            [
+                'group_name' => 'CodeX Team',
+                'section' => '09',
+                'leader_id' => 8,
+                'supervisor_id' => 5,
+                'status' => 'forming',
+                'preferred_stack' => 'Laravel 10 MVC + Blade + MySQL',
+                'domain_interest' => 'Campus Collaboration & Scheduling Platform',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]
+        );
+
         $members = [
             ['team_id' => 1, 'student_id' => 1, 'assigned_module' => 'Module 1 (F1, F2, F3, F4, F20): Profile, Team Finder, Bidding, Similarity & Analytics'],
             ['team_id' => 1, 'student_id' => 2, 'assigned_module' => 'Module 2 (F9, F15, F16, F17, F18): SRS Versioning, Notifications, Archive, AI Compliance & Disputes'],
             ['team_id' => 1, 'student_id' => 3, 'assigned_module' => 'Module 3 (F7, F8, F10, F11, F14): Consultations, Minutes, Rubric Viva, Peer Weightage & Defense'],
             ['team_id' => 1, 'student_id' => 4, 'assigned_module' => 'Module 4 (F5, F6, F12, F13, F19): Sprint Planner, Attainment, Lab Inventory, Fines & Clearance PDF'],
+            ['team_id' => 2, 'student_id' => 8, 'assigned_module' => 'CodeX Team Leader'],
+            ['team_id' => 2, 'student_id' => 9, 'assigned_module' => 'CodeX Frontend & UI Module'],
+            ['team_id' => 2, 'student_id' => 10, 'assigned_module' => 'CodeX Backend & Testing Module'],
         ];
         foreach ($members as $m) {
             DB::table('team_members')->updateOrInsert(

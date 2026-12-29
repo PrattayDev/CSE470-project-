@@ -382,16 +382,23 @@ INSERT INTO `users` (`id`, `student_or_faculty_id`, `name`, `email`, `password`,
 (4, '22301762', 'Md. Siddique Bishwas', 'siddique.bishwas@g.bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'student', 'CSE', '09', 3.60, '["Laravel", "Inventory Systems", "REST API"]', 'IoT & Resource Management', 0, 'siddique-bishwas'),
 (5, 'FAC-CSE-01', 'Course Faculty (Supervisor)', 'faculty.cse470@bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'supervisor', 'CSE', '09', NULL, '["Software Architecture", "MVC", "Agile Scrum", "Formal Verification"]', 'Software Engineering, Design Patterns, AI Engineering', 6, 'faculty-cse470'),
 (6, 'LAB-ADM-01', 'CSE Lab Administrator', 'labadmin@bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'lab_admin', 'CSE', NULL, NULL, '["Hardware Inventory", "Embedded Systems"]', 'Lab Operations', 0, 'cse-labadmin'),
-(7, 'COORD-01', 'CSE 470 Course Coordinator', 'coordinator.cse470@bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'coordinator', 'CSE', NULL, NULL, '["Curriculum Design", "Software Quality Metrics"]', 'Software Engineering Governance', 8, 'cse470-coordinator');
+(7, 'COORD-01', 'CSE 470 Course Coordinator', 'coordinator.cse470@bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'coordinator', 'CSE', NULL, NULL, '["Curriculum Design", "Software Quality Metrics"]', 'Software Engineering Governance', 8, 'cse470-coordinator'),
+(8, 'CX-STUDENT-01', 'Arafat Hossain', 'arafat.hossain@g.bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'student', 'CSE', '09', 3.55, '["Laravel", "PHP", "MySQL"]', 'Web Engineering', 0, 'arafat-hossain'),
+(9, 'CX-STUDENT-02', 'Nusrat Jahan', 'nusrat.jahan@g.bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'student', 'CSE', '09', 3.65, '["Blade UI", "Tailwind", "MySQL"]', 'UI/UX & Software Systems', 0, 'nusrat-jahan'),
+(10, 'CX-STUDENT-03', 'Tanvir Ahmed', 'tanvir.ahmed@g.bracu.ac.bd', '$2y$12$se5MgvsOwIQlONsExhIj8OH/7388a6dWSJ/YiIRVMuaAt/z3mkSRi', 'student', 'CSE', '09', 3.50, '["PHP", "Testing", "REST API"]', 'Distributed Systems', 0, 'tanvir-ahmed');
 
 INSERT INTO `teams` (`id`, `group_name`, `section`, `leader_id`, `supervisor_id`, `status`, `preferred_stack`, `domain_interest`) VALUES
-(1, 'Group 3 - Section 9', '09', 1, 5, 'supervised', 'Laravel 10 MVC + Blade + MySQL', 'Academic Workflow & Lab Resource Automation');
+(1, 'Group 3 - Section 9', '09', 1, 5, 'supervised', 'Laravel 10 MVC + Blade + MySQL', 'Academic Workflow & Lab Resource Automation'),
+(2, 'CodeX Team', '09', 8, 5, 'forming', 'Laravel 10 MVC + Blade + MySQL', 'Campus Collaboration & Scheduling Platform');
 
 INSERT INTO `team_members` (`team_id`, `student_id`, `assigned_module`) VALUES
 (1, 1, 'Module 1 (F1, F2, F3, F4, F20): Academic Profile, Team Finder, Proposal Bidding, Similarity Engine & Cohort Analytics'),
 (1, 2, 'Module 2 (F9, F15, F16, F17, F18): SRS Versioning, Deadline Broadcasts, Digital Archive, AI Compliance & Scope Disputes'),
 (1, 3, 'Module 3 (F7, F8, F10, F11, F14): Consultation Booking, Meeting Minutes, Rubric Viva Grading, Peer Weightage & Defense Scheduler'),
-(1, 4, 'Module 4 (F5, F6, F12, F13, F19): Weekly Sprint Planner, Attainment Review, Lab Hardware Inventory, Requisition Penalty & Clearance PDF');
+(1, 4, 'Module 4 (F5, F6, F12, F13, F19): Weekly Sprint Planner, Attainment Review, Lab Hardware Inventory, Requisition Penalty & Clearance PDF'),
+(2, 8, 'CodeX Team Leader'),
+(2, 9, 'CodeX Frontend & UI Module'),
+(2, 10, 'CodeX Backend & Testing Module');
 
 INSERT INTO `project_archives` (`project_title`, `semester`, `team_members_summary`, `tech_stack`, `abstract`, `github_repo_url`, `keywords`, `featured_award`) VALUES
 ('WeHeal - Integrated Hospital Telemedicine Portal', 'Summer 2025', 'Group 2 (4 Members)', 'Laravel MVC + MySQL', 'A hospital appointment and prescription workflow system following MVC pattern.', 'https://github.com/example/weheal', 'healthcare telemedicine doctor appointment prescription', 1),

@@ -160,14 +160,20 @@ class ConsultationSlotBookingTest extends TestCase
         $this->seed();
 
         $team = Team::where('group_name', 'Group 3 - Section 9')->firstOrFail();
-        $students = User::where('role', 'student')->orderBy('name')->get();
+        $codexTeam = Team::where('group_name', 'CodeX Team')->firstOrFail();
+        $groupThreeStudents = User::whereIn('id', [1, 2, 3, 4])->orderBy('name')->get();
 
-        $this->assertDatabaseCount('users', 7);
-        $this->assertDatabaseCount('teams', 1);
-        $this->assertDatabaseCount('team_members', 4);
+        $this->assertDatabaseCount('users', 10);
+        $this->assertDatabaseCount('teams', 2);
+        $this->assertDatabaseCount('team_members', 7);
         $this->assertDatabaseHas('users', [
             'name' => 'Samara Shahjeen Huq',
             'email' => 'samara.shahjeen.huq@g.bracu.ac.bd',
+            'role' => 'student',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'name' => 'Arafat Hossain',
+            'email' => 'arafat.hossain@g.bracu.ac.bd',
             'role' => 'student',
         ]);
         $this->assertSame([
@@ -175,14 +181,16 @@ class ConsultationSlotBookingTest extends TestCase
             'Prattay Dev Burman',
             'Rownak Jahan',
             'Samara Shahjeen Huq',
-        ], $students->pluck('name')->all());
+        ], $groupThreeStudents->pluck('name')->all());
 
-        foreach ($students as $teamMember) {
+        foreach ($groupThreeStudents as $teamMember) {
             $this->assertDatabaseHas('team_members', [
                 'team_id' => $team->id,
                 'student_id' => $teamMember->id,
             ]);
         }
+
+        $this->assertSame(3, $codexTeam->members()->count());
 
         $this->actingAs(User::where('role', 'supervisor')->firstOrFail())
             ->get(route('evaluations.index'))
@@ -190,7 +198,9 @@ class ConsultationSlotBookingTest extends TestCase
             ->assertSee('Samara Shahjeen Huq')
             ->assertSee('Prattay Dev Burman')
             ->assertSee('Rownak Jahan')
-            ->assertSee('Md. Siddique Bishwas');
+            ->assertSee('Md. Siddique Bishwas')
+            ->assertSee('CodeX Team')
+            ->assertSee('Arafat Hossain');
 
         $this->assertTrue(Schema::hasTable('consultation_slots'));
         $this->assertTrue(Schema::hasTable('meeting_minutes'));
