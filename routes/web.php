@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
     // Feature 1: Multi-Role Academic Profile & Skill Matrix Management
     Route::get('/profiles', [ProfileSkillController::class, 'index'])->name('profiles.index');
     Route::post('/profiles/update', [ProfileSkillController::class, 'update'])->name('profiles.update');
+    Route::post('/profiles/provision-staff', [ProfileSkillController::class, 'provisionStaff'])->middleware('role:coordinator')->name('profiles.provision_staff');
 
     // Feature 2: Smart Team Formation & Teammate Finder
     Route::get('/teams', [TeamFormationController::class, 'index'])->name('teams.index');

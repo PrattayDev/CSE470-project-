@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Feature 1: Multi-Role Academic Profile & Skill Matrix Management (Prattay - Sprint 1)
@@ -109,5 +110,50 @@ class ProfileSkillController extends Controller
         $user->update($payload);
 
         return back()->with('success', 'Feature 1: Academic Profile & Skill Matrix updated successfully.');
+    }
+
+    /**
+     * Coordinator-only provisioning for Faculty (Supervisor), Lab Admin, or Coordinator accounts.
+     */
+    public function provisionStaff(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user !== null && $user->role === 'coordinator', 403);
+
+        $validated = $request->validate([
+            'student_or_faculty_id' => 'required|string|max:30|unique:users,student_or_faculty_id',
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:150|unique:users,email',
+            'role' => 'required|in:supervisor,lab_admin,coordinator',
+            'section' => 'nullable|string|max:20',
+            'max_group_quota' => 'nullable|integer|min:0|max:20',
+            'skills_csv' => 'nullable|string|max:500',
+            'research_interests' => 'nullable|string|max:500',
+            'password' => 'required|string|min:6',
+        ]);
+
+        $skillsArray = !empty($validated['skills_csv'])
+            ? array_values(array_unique(array_filter(array_map('trim', explode(',', $validated['skills_csv'])))))
+            : ['Software Architecture', 'MVC'];
+
+        $quota = in_array($validated['role'], ['supervisor', 'coordinator'], true)
+            ? (int) ($validated['max_group_quota'] ?? 5)
+            : 0;
+
+        $staff = User::create([
+            'student_or_faculty_id' => trim($validated['student_or_faculty_id']),
+            'name' => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'department' => 'CSE',
+            'section' => !empty($validated['section']) ? trim($validated['section']) : null,
+            'cgpa' => null,
+            'skills' => $skillsArray,
+            'research_interests' => $validated['research_interests'] ?? null,
+            'max_group_quota' => $quota,
+        ]);
+
+        return back()->with('success', "Provisioned new " . strtoupper($staff->role) . " account: {$staff->name} ({$staff->email}).");
     }
 }

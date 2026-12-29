@@ -62,6 +62,43 @@ class SprintOneFeaturesTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
+    public function test_f1_coordinator_can_provision_new_faculty_account_and_student_cannot(): void
+    {
+        $student = User::where('role', 'student')->firstOrFail();
+        $coordinator = User::where('role', 'coordinator')->firstOrFail();
+
+        // Student is blocked from provisioning staff accounts
+        $this->actingAs($student)
+            ->post('/profiles/provision-staff', [
+                'student_or_faculty_id' => 'FAC-UNAUTH-99',
+                'name' => 'Fake Faculty',
+                'email' => 'fake.faculty@bracu.ac.bd',
+                'role' => 'supervisor',
+                'password' => 'password123',
+            ])
+            ->assertSessionHas('error');
+
+        $this->assertFalse(User::where('email', 'fake.faculty@bracu.ac.bd')->exists());
+
+        // Coordinator successfully provisions a new Supervisor account
+        $this->actingAs($coordinator)
+            ->post('/profiles/provision-staff', [
+                'student_or_faculty_id' => 'FAC-CSE-99',
+                'name' => 'Dr. New Supervisor',
+                'email' => 'new.supervisor@bracu.ac.bd',
+                'role' => 'supervisor',
+                'section' => '09',
+                'max_group_quota' => 5,
+                'skills_csv' => 'Software Architecture, Laravel, UML',
+                'password' => 'password123',
+            ])
+            ->assertSessionHas('success');
+
+        $created = User::where('email', 'new.supervisor@bracu.ac.bd')->firstOrFail();
+        $this->assertSame('supervisor', $created->role);
+        $this->assertSame(5, (int) $created->max_group_quota);
+    }
+
     public function test_f9_enforces_team_ownership_sequential_versions_private_storage_and_supervisor_review(): void
     {
         $student = User::findOrFail(2); // Rownak

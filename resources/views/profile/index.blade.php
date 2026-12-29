@@ -76,7 +76,66 @@
         @endif
     </div>
 
-    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border">
+    <div class="lg:col-span-2 space-y-6">
+        @if($user->role === 'coordinator')
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-indigo-200">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Provision Faculty / Staff Account</h3>
+                    <p class="text-xs text-slate-500">Coordinator-only account creation for new Supervisors, Lab Admins, or Coordinators.</p>
+                </div>
+                <span class="uppercase text-[11px] font-bold px-2.5 py-1 rounded bg-indigo-100 text-indigo-800">Coordinator Only</span>
+            </div>
+            <form method="POST" action="{{ route('profiles.provision_staff') }}" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                @csrf
+                <div>
+                    <label class="block text-xs font-medium mb-1">Faculty / Staff ID</label>
+                    <input type="text" name="student_or_faculty_id" value="{{ old('student_or_faculty_id') }}" placeholder="FAC-CSE-02" required class="w-full border rounded px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Full Name</label>
+                    <input type="text" name="name" value="{{ old('name') }}" placeholder="Dr. Rahman" required class="w-full border rounded px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Account Role</label>
+                    <select name="role" required class="w-full border rounded px-3 py-1.5 bg-white">
+                        <option value="supervisor" @selected(old('role') === 'supervisor')>Supervisor (Faculty)</option>
+                        <option value="lab_admin" @selected(old('role') === 'lab_admin')>Lab Admin</option>
+                        <option value="coordinator" @selected(old('role') === 'coordinator')>Coordinator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">University Email</label>
+                    <input type="email" name="email" value="{{ old('email') }}" placeholder="rahman.cse@bracu.ac.bd" required class="w-full border rounded px-3 py-1.5">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Password (min 6 chars)</label>
+                    <input type="password" name="password" placeholder="password123" required class="w-full border rounded px-3 py-1.5">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Section</label>
+                        <input type="text" name="section" value="{{ old('section', '09') }}" placeholder="09" class="w-full border rounded px-2.5 py-1.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Quota</label>
+                        <input type="number" min="0" max="20" name="max_group_quota" value="{{ old('max_group_quota', 5) }}" class="w-full border rounded px-2.5 py-1.5">
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium mb-1">Technical Skills / Expertise (Comma-Separated)</label>
+                    <input type="text" name="skills_csv" value="{{ old('skills_csv', 'Software Engineering, MVC, UML') }}" class="w-full border rounded px-3 py-1.5">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded font-semibold text-xs">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Create Staff Account
+                    </button>
+                </div>
+            </form>
+        </div>
+        @endif
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border">
         <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 mb-4">
             <h3 class="font-bold text-lg">Academic Skill Directory</h3>
             <form method="GET" action="{{ route('profiles.index') }}" class="flex flex-wrap gap-2 text-xs">
@@ -127,6 +186,7 @@
                     @endforeach
                 </tbody>
             </table>
+        </div>
         </div>
     </div>
 </div>
